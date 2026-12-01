@@ -14,6 +14,7 @@ import {
     ShieldCheck,
     FolderArchive,
     FileText,
+    FileSignature,
     Award,
     Briefcase,
     CreditCard,
@@ -73,6 +74,7 @@ const menuItems: MenuItem[] = [
         icon: FolderArchive,
         subItems: [
             { name: "Joining Letter", href: "/dashboard/admin/documents/joining-letter", icon: FileText },
+            { name: "Third Party Offer Letter", href: "/dashboard/admin/documents/third-party-offer-letter", icon: FileSignature },
             { name: "Completion Certificate", href: "/dashboard/admin/documents/certificate", icon: Award },
             { name: "Experience Certificate", href: "/dashboard/admin/documents/experience-certificate", icon: Briefcase },
             { name: "Salary Slip", href: "/dashboard/admin/documents/salary-slip", icon: CreditCard },
