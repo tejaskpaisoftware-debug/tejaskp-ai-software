@@ -115,6 +115,19 @@ const JoiningLetterTemplate = forwardRef<HTMLDivElement, JoiningLetterProps>(({ 
         ? `Paid (${paidStipendField.value})`
         : (formData.stipend || "Unpaid (Educational)");
 
+    // Dynamically scale candidate name font size so long names never overflow or overlap Issue Date
+    const candidateName = (formData.name || "CANDIDATE NAME").trim();
+    const nameFontClass =
+        candidateName.length > 42
+            ? "text-[14px]"
+            : candidateName.length > 34
+            ? "text-[16.5px]"
+            : candidateName.length > 26
+            ? "text-[19px]"
+            : candidateName.length > 20
+            ? "text-[21px]"
+            : "text-[24px]";
+
     return (
         <div
             id="joining-letter"
@@ -199,20 +212,20 @@ const JoiningLetterTemplate = forwardRef<HTMLDivElement, JoiningLetterProps>(({ 
                 </div>
 
                 {/* ================= CANDIDATE & ISSUE DATE ROW ================= */}
-                <div className="px-10 pt-5 pb-1 flex justify-between items-start relative z-10">
-                    <div>
+                <div className="px-10 pt-5 pb-1 flex justify-between items-start gap-4 relative z-10">
+                    <div className="flex-1 min-w-0 pr-2">
                         <p className="text-[11px] font-medium text-slate-500 mb-0.5">Presented to:</p>
-                        <h3 className="text-[24px] font-black text-[#0A192F] uppercase tracking-wide leading-tight">
-                            {formData.name || "CANDIDATE NAME"}
+                        <h3 className={`${nameFontClass} font-black text-[#0A192F] uppercase tracking-wide leading-tight break-words max-w-full`}>
+                            {candidateName}
                         </h3>
                         {formData.university && (
-                            <p className="text-[13px] text-slate-600 font-medium mt-0.5">{formData.university}</p>
+                            <p className="text-[13px] text-slate-600 font-medium mt-0.5 break-words">{formData.university}</p>
                         )}
                         {(formData.email || formData.mobile) && (
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-slate-600 font-medium mt-0.5">
                                 {formData.email && (
-                                    <span className="flex items-center gap-1">
-                                        <span className="font-bold text-[#0A192F]">Email:</span>
+                                    <span className="flex items-center gap-1 break-all">
+                                        <span className="font-bold text-[#0A192F] shrink-0">Email:</span>
                                         <span>{formData.email}</span>
                                     </span>
                                 )}
@@ -220,7 +233,7 @@ const JoiningLetterTemplate = forwardRef<HTMLDivElement, JoiningLetterProps>(({ 
                                     <span className="text-slate-300 font-bold">•</span>
                                 )}
                                 {formData.mobile && (
-                                    <span className="flex items-center gap-1">
+                                    <span className="flex items-center gap-1 whitespace-nowrap">
                                         <span className="font-bold text-[#0A192F]">Mobile:</span>
                                         <span className="font-mono">{formData.mobile}</span>
                                     </span>
@@ -228,15 +241,15 @@ const JoiningLetterTemplate = forwardRef<HTMLDivElement, JoiningLetterProps>(({ 
                             </div>
                         )}
                         {headerFields.map(field => (
-                            <p key={field.id} className="text-[12px] text-slate-600 font-medium mt-0.5">
+                            <p key={field.id} className="text-[12px] text-slate-600 font-medium mt-0.5 break-words">
                                 <span className="font-bold text-[#0A192F]">{field.label}:</span> {field.value}
                             </p>
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-2.5 pt-1">
+                    <div className="flex items-center gap-2.5 pt-1 shrink-0 whitespace-nowrap">
                         {/* Calendar Icon Box */}
-                        <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[#0A192F]">
+                        <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[#0A192F] shrink-0">
                             <svg className="w-4.5 h-4.5 text-[#0A192F]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                                 <line x1="16" y1="2" x2="16" y2="6" />

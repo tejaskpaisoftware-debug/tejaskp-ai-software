@@ -575,8 +575,8 @@ export default function JoiningLetterPage() {
             </div>
 
             {/* RIGHT: LIVE PREVIEW (A4) */}
-            <div className="flex-1 w-full flex justify-center bg-slate-200/80 p-8 rounded-xl border border-slate-200 shadow-inner overflow-auto min-h-[850px]">
-                <div className="shadow-2xl">
+            <div className="flex-1 w-full bg-slate-200/80 p-6 sm:p-8 rounded-xl border border-slate-200 shadow-inner overflow-auto min-h-[850px]">
+                <div className="w-max mx-auto shadow-2xl">
                     <JoiningLetterTemplate
                         ref={letterRef}
                         formData={formData}
