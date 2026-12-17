@@ -16,6 +16,7 @@ import MeetingSection from "@/components/common/MeetingSection";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
 import FaceCheckInModal from "@/components/student/FaceCheckInModal";
 import ProfileSection from "@/components/student/ProfileSection";
+import DailyTasksSection from "@/components/student/DailyTasksSection";
 
 // Helper for Auth Header
 const getAuthHeader = (): HeadersInit => {
@@ -614,9 +615,18 @@ export default function StudentDashboard() {
                             {/* Two-Column Main Dashboard Layout */}
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 
-                                {/* Left Column: Official Documents Hub & Action Center (2 cols) */}
+                                {/* Left Column: Today's Daily Task, Official Documents Hub & Action Center (2 cols) */}
                                 <div className="lg:col-span-2 space-y-6">
                                     
+                                    {/* Today's Assigned Daily Tasks & PDFs */}
+                                    {user && (
+                                        <DailyTasksSection
+                                            userId={user.id}
+                                            compact
+                                            onViewAllClick={() => setActiveTab('submissions')}
+                                        />
+                                    )}
+
                                     {/* Official Documents Grid Card */}
                                     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
                                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -867,7 +877,8 @@ export default function StudentDashboard() {
 
                     {/* TAB 5: SUBMISSIONS & TASKS */}
                     {activeTab === 'submissions' && (
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                            {user && <DailyTasksSection userId={user.id} />}
                             <StudentSubmissionsPage />
                         </motion.div>
                     )}

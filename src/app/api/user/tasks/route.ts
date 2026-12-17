@@ -48,7 +48,7 @@ export async function PATCH(request: Request) {
             historyCreate = {
                 create: {
                     change: `Status updated to ${status}`,
-                    updatedBy: "Employee"
+                    updatedBy: body.updatedBy || "Intern"
                 }
             };
         }
