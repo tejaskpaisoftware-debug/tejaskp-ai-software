@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { format, nextFriday, set, isFriday, isSameDay, addDays, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isAfter, isBefore, addMonths, subMonths, subDays, parseISO } from "date-fns";
-import { Clock, Calendar as CalendarIcon, AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, X, Eye, ChevronDown, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, X, Eye, ChevronDown, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
 import * as XLSX from 'xlsx';
 
 export default function StudentSubmissionsPage() {
@@ -12,7 +12,6 @@ export default function StudentSubmissionsPage() {
     const [pdfFile, setPdfFile] = useState<File | null>(null);
     const [excelFile, setExcelFile] = useState<File | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-    const [timeLeft, setTimeLeft] = useState<{ days: number, hours: number, minutes: number, seconds: number } | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [submittingWeek, setSubmittingWeek] = useState<string>("");
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -40,28 +39,6 @@ export default function StudentSubmissionsPage() {
     };
 
     const deadlineDate = getNextDeadline();
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            const now = new Date();
-            const diff = deadlineDate.getTime() - now.getTime();
-
-            if (diff <= 0) {
-                setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-                clearInterval(timer);
-                return;
-            }
-
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-            setTimeLeft({ days, hours, minutes, seconds });
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, []);
 
     // Helpers
     const getMonday = (d: Date) => {
@@ -184,37 +161,21 @@ export default function StudentSubmissionsPage() {
         <div className="p-6 max-w-6xl mx-auto space-y-8">
             <header>
                 <h1 className="text-3xl font-bold text-foreground">Weekly Document Submission</h1>
-                <p className="text-muted-foreground">Submit your work report (PDF) and data sheet (Excel) every <span className="text-gold-500 font-bold">Friday by 3:30 PM</span>.</p>
+                <p className="text-muted-foreground">Submit your work report (PDF) or data sheet (Excel) every <span className="text-gold-500 font-bold">Friday by 3:30 PM</span>.</p>
 
-                {/* Countdown Timer */}
-                {timeLeft && (
-                    <div className="mt-6 flex flex-wrap gap-6 items-center">
-                        <div className="bg-card border border-theme p-4 rounded-xl flex items-center gap-4 shadow-[0_0_15px_rgba(234,179,8,0.1)]">
-                            <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center animate-pulse">
-                                <Clock className="text-red-500" size={20} />
-                            </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Deadline In</p>
-                                <div className="text-2xl font-mono font-bold text-foreground flex gap-2">
-                                    <span>{String(timeLeft.days).padStart(2, '0')}d</span>:
-                                    <span>{String(timeLeft.hours).padStart(2, '0')}h</span>:
-                                    <span>{String(timeLeft.minutes).padStart(2, '0')}m</span>:
-                                    <span className="text-red-500">{String(timeLeft.seconds).padStart(2, '0')}s</span>
-                                </div>
-                            </div>
+                {/* Next Submission Date */}
+                <div className="mt-6">
+                    <div className="bg-gold-500/5 border border-gold-500/20 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <h3 className="text-gold-500 font-bold flex items-center gap-2"><CalendarIcon size={16} /> Next Submission Date</h3>
+                            <p className="text-2xl font-bold text-foreground mt-1">{format(deadlineDate, "EEEE, MMMM do, yyyy")}</p>
+                            <p className="text-sm text-gray-400">Time: 03:30 PM</p>
                         </div>
-                        <div className="flex-1 bg-gold-500/5 border border-gold-500/20 p-4 rounded-xl flex items-center justify-between">
-                            <div>
-                                <h3 className="text-gold-500 font-bold flex items-center gap-2"><CalendarIcon size={16} /> Next Submission Date</h3>
-                                <p className="text-2xl font-bold text-foreground mt-1">{format(deadlineDate, "EEEE, MMMM do, yyyy")}</p>
-                                <p className="text-sm text-gray-400">Time: 03:30 PM</p>
-                            </div>
-                            <div className="hidden md:block">
-                                <span className="px-3 py-1 bg-gold-500 text-black font-bold text-xs rounded uppercase">Priority High</span>
-                            </div>
+                        <div className="hidden md:block">
+                            <span className="px-3 py-1 bg-gold-500 text-black font-bold text-xs rounded uppercase">Priority High</span>
                         </div>
                     </div>
-                )}
+                </div>
             </header>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
