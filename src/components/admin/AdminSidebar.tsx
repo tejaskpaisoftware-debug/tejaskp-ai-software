@@ -36,7 +36,6 @@ import {
     Settings,
     ChevronDown,
     LogOut,
-    Sparkles,
     X
 } from "lucide-react";
 
@@ -352,9 +351,6 @@ export default function AdminSidebar({
 
                                 {item.name === "Payroll Automation" && isPayDay && (
                                     <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" title="Payday active" />
-                                )}
-                                {item.special && (
-                                    <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
                                 )}
                             </Link>
                         );

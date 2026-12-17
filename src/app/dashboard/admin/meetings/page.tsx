@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Video, ShieldCheck, Monitor, MessageCircle, Clock, Lock, Sparkles, Check } from "lucide-react";
+import { Video, ShieldCheck, Monitor, MessageCircle, Clock, Lock, Check } from "lucide-react";
 
 export default function MeetingDashboard() {
     const router = useRouter();

@@ -13,7 +13,6 @@ import {
     HeartPulse,
     Calendar,
     BarChart2,
-    Sparkles,
     Trash2,
     ChevronDown,
     ChevronUp,
@@ -362,7 +361,6 @@ export default function UserCard({
                                             onClick={() => onViewAttendanceChart(user)}
                                             className="py-2 px-3 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
                                         >
-                                            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                                             <span>Attendance AI</span>
                                         </button>
                                     </div>

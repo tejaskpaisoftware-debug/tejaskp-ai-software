@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Receipt, Search, Plus, Trash2, Calendar, UserCheck, ShieldAlert, Sparkles, CheckCircle2 } from "lucide-react";
+import { Receipt, Search, Plus, Trash2, Calendar, UserCheck, ShieldAlert, CheckCircle2 } from "lucide-react";
 
 type User = { id: string; name: string; mobile: string; role: string; };
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Sparkles, Trophy, RefreshCw } from "lucide-react";
+import { Brain, Trophy, RefreshCw } from "lucide-react";
 
 type Card = {
     id: number;

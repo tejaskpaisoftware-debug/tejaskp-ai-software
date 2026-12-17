@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, X, Search, Filter, Trash2, Gift, DollarSign, UserCheck, Sparkles } from "lucide-react";
+import { Check, X, Search, Filter, Trash2, Gift, DollarSign, UserCheck } from "lucide-react";
 
 export default function AdminReferralsPage() {
     const [referrals, setReferrals] = useState<any[]>([]);

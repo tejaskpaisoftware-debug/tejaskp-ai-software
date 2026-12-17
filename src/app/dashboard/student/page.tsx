@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
     X, Home, Calendar, FileText, ClipboardList, MessageCircle, TrendingUp, Gamepad2, Video, User,
-    Bell, LogOut, CheckCircle2, AlertTriangle, Sparkles, Clock, Award, ShieldCheck, ChevronRight,
+    Bell, LogOut, CheckCircle2, AlertTriangle, Clock, Award, ShieldCheck, ChevronRight,
     GraduationCap, Building2, BookOpen, Layers, Bot, Download, Info, Check, RefreshCw, DollarSign,
     PartyPopper, Phone, Mail, Camera, ArrowRight, ArrowUpRight, Lock, CheckCircle, Flame
 } from "lucide-react";
@@ -378,7 +378,7 @@ export default function StudentDashboard() {
                                     Welcome back, {user?.name || "Student"}! 👋
                                 </h1>
                                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/15 text-slate-950 font-bold text-[10px] uppercase border border-slate-950/10">
-                                    <Sparkles className="w-2.5 h-2.5" /> Active
+                                    Active
                                 </span>
                             </div>
                             <p className="text-xs font-semibold text-slate-900/80 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -782,8 +782,7 @@ export default function StudentDashboard() {
 
                                     {/* Quick Tools & Shortcuts */}
                                     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
-                                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                                            <Sparkles className="w-4 h-4 text-amber-600" />
+                                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
                                             Quick Tools & Connect
                                         </h3>
                                         <div className="space-y-2.5">

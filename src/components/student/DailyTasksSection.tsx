@@ -8,7 +8,6 @@ import {
     Eye,
     Clock,
     CheckCircle2,
-    Sparkles,
     X,
     Calendar,
     RefreshCw,
@@ -222,7 +221,7 @@ export default function DailyTasksSection({
                 </div>
             ) : visibleTasks.length === 0 ? (
                 <div className="py-10 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200">
-                    <Sparkles className="w-6 h-6 text-amber-500 mx-auto mb-2" />
+                    <ClipboardList className="w-6 h-6 text-slate-400 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-slate-700">No tasks assigned right now</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                         When Admin assigns a daily task or uploads a task PDF, it will appear right here.

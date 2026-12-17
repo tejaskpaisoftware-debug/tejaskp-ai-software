@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { 
     Search, Bell, ChevronRight, Menu, 
     User, LogOut, CheckCircle2, Shield, Calendar, Clock,
-    HelpCircle, Sparkles, RefreshCw
+    HelpCircle, RefreshCw
 } from "lucide-react";
 import Link from "next/link";
 

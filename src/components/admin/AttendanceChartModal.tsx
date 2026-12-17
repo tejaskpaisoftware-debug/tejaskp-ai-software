@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Calendar, BarChart3, FileText, Send, X, ArrowLeft, Sparkles, CheckCircle2, Clock, AlertCircle } from "lucide-react";
+import { Calendar, BarChart3, FileText, Send, X, ArrowLeft, CheckCircle2, Clock, AlertCircle } from "lucide-react";
 
 interface AttendanceRecord {
     id?: string;
@@ -284,7 +284,7 @@ export default function AttendanceChartModal({ isOpen, onClose, userId, userName
                                     {/* AI Insights Section */}
                                     <div className="bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 border border-amber-200 rounded-2xl p-5 relative overflow-hidden">
                                         <div className="flex items-center gap-2 text-amber-800 font-bold mb-2 text-xs tracking-wider uppercase">
-                                            <Sparkles className="w-4 h-4 text-amber-600" /> Automated Performance Insight
+                                            Automated Performance Insight
                                         </div>
 
                                         {insightLoading ? (

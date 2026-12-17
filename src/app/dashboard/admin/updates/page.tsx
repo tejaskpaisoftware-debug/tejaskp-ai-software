@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Send, Trash2, Pencil, X, Megaphone, Bell, Calendar, Sparkles } from "lucide-react";
+import { Send, Trash2, Pencil, X, Megaphone, Bell, Calendar } from "lucide-react";
 
 export default function AdminUpdatesPage() {
     const [updates, setUpdates] = useState<any[]>([]);

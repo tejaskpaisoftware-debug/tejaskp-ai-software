@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
-import { Bot, Plus, Trash2, Send, Sparkles, Terminal, FileText, Image as ImageIcon, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Bot, Plus, Trash2, Send, Terminal, FileText, Image as ImageIcon, CheckCircle2, ChevronRight } from 'lucide-react';
 
 interface Message {
     id: string;
@@ -375,7 +375,7 @@ export default function AIConsolePage() {
                                         : 'text-slate-600 hover:text-slate-900'
                                 }`}
                             >
-                                <Sparkles className="w-3.5 h-3.5" /> AI Search Mode
+                                <Bot className="w-3.5 h-3.5" /> AI Search Mode
                             </button>
                         </div>
                     </div>

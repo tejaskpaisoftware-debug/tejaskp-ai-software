@@ -17,8 +17,7 @@ import {
     FileText, 
     Check, 
     X, 
-    Clock, 
-    Sparkles 
+    Clock
 } from "lucide-react";
 
 export default function PayrollPage() {
