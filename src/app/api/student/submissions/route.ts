@@ -65,12 +65,14 @@ export async function POST(request: Request) {
 
     try {
         const formData = await request.formData();
-        const pdfFile = (formData as any).get("pdf") as File;
-        const excelFile = (formData as any).get("excel") as File;
+        const rawPdf = (formData as any).get("pdf");
+        const rawExcel = (formData as any).get("excel");
+        const pdfFile = rawPdf && typeof rawPdf !== "string" && rawPdf.size > 0 ? (rawPdf as File) : null;
+        const excelFile = rawExcel && typeof rawExcel !== "string" && rawExcel.size > 0 ? (rawExcel as File) : null;
         const weekDate = (formData as any).get("weekDate") as string || getMonday(new Date());
 
-        if (!pdfFile || !excelFile) {
-            return NextResponse.json({ success: false, error: "Both PDF and Excel files are required" }, { status: 400 });
+        if (!pdfFile && !excelFile) {
+            return NextResponse.json({ success: false, error: "Please upload at least one file (PDF or Excel)." }, { status: 400 });
         }
 
         // --- Deadline Check ---
@@ -111,25 +113,28 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: false, error: "Session expired. Please logout and login again." }, { status: 401 });
         }
 
-        const uploadDir = path.join(process.cwd(), "public/uploads/submissions", weekDate, userId);
-        await mkdir(uploadDir, { recursive: true });
+        const saveUploadedFile = async (file: File, prefix: string, fallbackExt: string): Promise<string> => {
+            const buffer = Buffer.from(await file.arrayBuffer());
+            const ext = path.extname(file.name) || fallbackExt;
+            const fileName = `${prefix}_${Date.now()}${ext}`;
 
-        const pdfName = `doc_${Date.now()}.pdf`;
-        const excelName = `data_${Date.now()}.xlsx`; // Or .xls
+            if (!process.env.VERCEL) {
+                try {
+                    const uploadDir = path.join(process.cwd(), "public/uploads/submissions", weekDate, userId);
+                    await mkdir(uploadDir, { recursive: true });
+                    await writeFile(path.join(uploadDir, fileName), buffer);
+                    return `/uploads/submissions/${weekDate}/${userId}/${fileName}`;
+                } catch (fsErr) {
+                    console.warn("Filesystem upload fallback to Data URI:", fsErr);
+                }
+            }
 
-        const pdfPath = path.join(uploadDir, pdfName);
-        const excelPath = path.join(uploadDir, excelName);
+            const mimeType = file.type || (fallbackExt === ".pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            return `data:${mimeType};base64,${buffer.toString("base64")}`;
+        };
 
-        const pdfBuffer = Buffer.from(await pdfFile.arrayBuffer());
-        const excelBuffer = Buffer.from(await excelFile.arrayBuffer());
-
-        await writeFile(pdfPath, pdfBuffer);
-        await writeFile(excelPath, excelBuffer);
-
-        // --- Database Update ---
-        // Store relative paths for frontend access
-        const relPdfPath = `/uploads/submissions/${weekDate}/${userId}/${pdfName}`;
-        const relExcelPath = `/uploads/submissions/${weekDate}/${userId}/${excelName}`;
+        const relPdfPath = pdfFile ? await saveUploadedFile(pdfFile, "doc", ".pdf") : null;
+        const relExcelPath = excelFile ? await saveUploadedFile(excelFile, "data", ".xlsx") : null;
 
         const submission = await prisma.submission.create({
             data: {

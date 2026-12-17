@@ -127,8 +127,8 @@ export default function StudentSubmissionsPage() {
         e.preventDefault();
         setMessage(null);
 
-        if (!pdfFile || !excelFile) {
-            setMessage({ type: 'error', text: 'Both PDF and Excel files are required.' });
+        if (!pdfFile && !excelFile) {
+            setMessage({ type: 'error', text: 'Please select at least one file (PDF or Excel).' });
             return;
         }
 
@@ -141,8 +141,8 @@ export default function StudentSubmissionsPage() {
         setShowModal(false);
         setIsLoading(true);
         const formData = new FormData();
-        formData.append('pdf', pdfFile!);
-        formData.append('excel', excelFile!);
+        if (pdfFile) formData.append('pdf', pdfFile);
+        if (excelFile) formData.append('excel', excelFile);
         formData.append('weekDate', submittingWeek);
 
         try {
