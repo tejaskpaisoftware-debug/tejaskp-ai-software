@@ -573,9 +573,6 @@ export default function StudentDashboard() {
                                         <div className="text-2xl font-black text-slate-900 font-mono">
                                             Active
                                         </div>
-                                        <p className="text-xs text-blue-700 font-semibold mt-0.5 flex items-center gap-1">
-                                            <Sparkles className="w-3 h-3" /> Weekly Progress Track
-                                        </p>
                                     </div>
                                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                                         <span>Tasks & Reports</span>

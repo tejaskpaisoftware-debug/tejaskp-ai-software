@@ -8,7 +8,6 @@ import {
     Activity,
     DollarSign,
     Clock,
-    ShieldCheck,
     MessageCircle,
     QrCode,
     Smartphone,
@@ -222,7 +221,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Summary KPI Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <KPICard
                     title="Total Users"
                     value={stats.users.toLocaleString()}
@@ -262,14 +261,6 @@ export default function AdminDashboard() {
                         />
                     </>
                 )}
-
-                <KPICard
-                    title="System Health"
-                    value="99.9%"
-                    badge="Stable"
-                    badgeType="success"
-                    icon={ShieldCheck}
-                />
             </div>
 
             {/* WhatsApp Notification Server Panel */}
