@@ -21,6 +21,7 @@ export default function CertificatePage() {
     };
 
     const [formData, setFormData] = useState(initialFormState);
+    const [dateFormatMode, setDateFormatMode] = useState<'full' | 'short' | 'month' | 'custom'>('full');
     const [isGenerating, setIsGenerating] = useState(false);
     const [isSendingEmail, setIsSendingEmail] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -197,11 +198,33 @@ export default function CertificatePage() {
         }
     };
 
-    const computeDuration = (startStr: string, endStr: string) => {
+    const parseLocalDate = (dateStr: string) => {
+        const parts = dateStr.split('-');
+        if (parts.length === 3 && parts[0].length === 4) {
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+        return new Date(dateStr);
+    };
+
+    const computeDuration = (startStr: string, endStr: string, mode: 'full' | 'short' | 'month' | 'custom' = dateFormatMode) => {
         if (!startStr || !endStr) return "";
         try {
-            const start = new Date(startStr);
-            const end = new Date(endStr);
+            const start = parseLocalDate(startStr);
+            const end = parseLocalDate(endStr);
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) return "";
+
+            if (mode === 'full') {
+                const startFmt = start.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                const endFmt = end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                return `${startFmt} to ${endFmt}`;
+            }
+
+            if (mode === 'short') {
+                const startFmt = start.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const endFmt = end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                return `${startFmt} - ${endFmt}`;
+            }
+
             const startMonth = start.toLocaleString('default', { month: 'long' });
             const endMonth = end.toLocaleString('default', { month: 'long' });
             const year = end.getFullYear();
@@ -216,8 +239,9 @@ export default function CertificatePage() {
     };
 
     const getDurationText = () => {
+        if (dateFormatMode === 'custom') return formData.customDuration || "Duration not set";
         if (formData.customDuration) return formData.customDuration;
-        return computeDuration(formData.startDate, formData.endDate) || "Duration not set";
+        return computeDuration(formData.startDate, formData.endDate, dateFormatMode) || "Duration not set";
     };
 
     if (step === 'verify') {
@@ -299,36 +323,74 @@ export default function CertificatePage() {
                         <div>
                             <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-1">Start Date</label>
                             <input type="date" className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors"
-                                value={formData.startDate} onChange={e => setFormData({ ...formData, startDate: e.target.value, customDuration: "" })} />
+                                value={formData.startDate} onChange={e => setFormData({ ...formData, startDate: e.target.value, customDuration: dateFormatMode === 'custom' ? formData.customDuration : "" })} />
                         </div>
                         <div>
                             <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-1">End Date</label>
                             <input type="date" className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors"
-                                value={formData.endDate} onChange={e => setFormData({ ...formData, endDate: e.target.value, customDuration: "" })} />
+                                value={formData.endDate} onChange={e => setFormData({ ...formData, endDate: e.target.value, customDuration: dateFormatMode === 'custom' ? formData.customDuration : "" })} />
                         </div>
                     </div>
 
                     <div>
-                        <div className="flex justify-between items-center mb-1">
+                        <div className="flex justify-between items-center mb-1.5">
                             <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500">
-                                Date Text Overlay
+                                Date Format &amp; Custom Text
                             </label>
-                            {formData.customDuration && (
+                            {dateFormatMode === 'custom' && (
                                 <button
                                     type="button"
-                                    onClick={() => setFormData({ ...formData, customDuration: "" })}
-                                    className="text-[10px] text-amber-600 hover:text-amber-700 underline font-semibold"
+                                    onClick={() => {
+                                        setDateFormatMode('full');
+                                        setFormData({ ...formData, customDuration: "" });
+                                    }}
+                                    className="text-[10px] text-amber-600 hover:text-amber-700 underline font-semibold cursor-pointer"
                                 >
                                     Reset to Auto
                                 </button>
                             )}
                         </div>
+                        <div className="grid grid-cols-2 gap-1.5 mb-2">
+                            {[
+                                { id: 'full', label: 'Full Dates (16 Nov...)' },
+                                { id: 'short', label: 'Short (16 Nov 2026)' },
+                                { id: 'month', label: 'Month Only' },
+                                { id: 'custom', label: 'Custom Text' },
+                            ].map((opt) => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => {
+                                        const mode = opt.id as 'full' | 'short' | 'month' | 'custom';
+                                        setDateFormatMode(mode);
+                                        if (mode === 'custom') {
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                customDuration: prev.customDuration || computeDuration(prev.startDate, prev.endDate, 'full'),
+                                            }));
+                                        } else {
+                                            setFormData(prev => ({ ...prev, customDuration: "" }));
+                                        }
+                                    }}
+                                    className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer ${
+                                        dateFormatMode === opt.id
+                                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                                    }`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
                         <input
                             type="text"
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors font-medium"
-                            placeholder="e.g. November-December year 2026"
-                            value={formData.customDuration !== "" ? formData.customDuration : computeDuration(formData.startDate, formData.endDate)}
-                            onChange={e => setFormData({ ...formData, customDuration: e.target.value })}
+                            placeholder="e.g. 16 November 2026 to 09 December 2026"
+                            value={dateFormatMode === 'custom' ? formData.customDuration : computeDuration(formData.startDate, formData.endDate, dateFormatMode)}
+                            onChange={e => {
+                                setDateFormatMode('custom');
+                                setFormData({ ...formData, customDuration: e.target.value });
+                            }}
                         />
                     </div>
 
