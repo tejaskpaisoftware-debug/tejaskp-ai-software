@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Phone, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { Phone, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import "../stars.css";
 
 export default function LoginPage() {
@@ -160,24 +160,6 @@ export default function LoginPage() {
                     <p className="text-slate-300 leading-relaxed text-base font-light max-w-md">
                         Access your dedicated learning and internship portal to track daily tasks, attendance, documents, and performance analytics seamlessly.
                     </p>
-
-                    <div className="grid grid-cols-2 gap-4 max-w-sm pt-1">
-                        <div className="bg-white/[0.03] border border-white/10 p-4 rounded-2xl backdrop-blur-md">
-                            <div className="text-2xl font-black text-amber-400">99.9%</div>
-                            <div className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold mt-0.5">
-                                System Uptime
-                            </div>
-                        </div>
-                        <div className="bg-white/[0.03] border border-white/10 p-4 rounded-2xl backdrop-blur-md">
-                            <div className="text-2xl font-black text-amber-400 flex items-center gap-1.5">
-                                <ShieldCheck className="w-6 h-6" />
-                                <span>SSL</span>
-                            </div>
-                            <div className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold mt-0.5">
-                                End-to-End Secure
-                            </div>
-                        </div>
-                    </div>
                 </motion.div>
 
                 {/* Right Sleek Glassmorphic Login Form Card */}
@@ -187,9 +169,6 @@ export default function LoginPage() {
                     transition={{ duration: 0.45, delay: 0.1 }}
                 >
                     <div className="relative bg-[#111114]/90 backdrop-blur-2xl border border-amber-500/25 rounded-3xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] overflow-hidden">
-                        {/* Subtle top hairline accent instead of heavy yellow bar */}
-                        <div className="h-1 w-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-600" />
-
                         <div className="p-7 sm:p-9">
                             <motion.div
                                 key={authStep}
@@ -198,13 +177,8 @@ export default function LoginPage() {
                                 transition={{ duration: 0.25 }}
                                 className="space-y-6"
                             >
-                                {/* Mobile Logo + Portal Pill */}
-                                <div className="text-center space-y-2.5">
-                                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-[0.2em]">
-                                        <Sparkles className="w-3 h-3" />
-                                        <span>Interns</span>
-                                    </div>
-
+                                {/* Heading */}
+                                <div className="text-center space-y-1.5">
                                     <h2 className="text-2xl sm:text-[26px] font-black text-white tracking-tight">
                                         {authStep === "SET_PASSWORD"
                                             ? "Setup Password"
