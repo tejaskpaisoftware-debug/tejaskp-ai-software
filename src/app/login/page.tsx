@@ -17,6 +17,7 @@ export default function LoginPage() {
     const [authStep, setAuthStep] = useState<"LOGIN" | "SET_PASSWORD" | "FORGOT_PASSWORD">("LOGIN");
     const [error, setError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [preventAutofill, setPreventAutofill] = useState(true);
     const router = useRouter();
 
     // Clear stale client session on login page mount
@@ -197,6 +198,7 @@ export default function LoginPage() {
 
                                 <form
                                     className="space-y-4"
+                                    autoComplete="off"
                                     onSubmit={authStep === "FORGOT_PASSWORD" ? handleForgotPassword : handleLogin}
                                 >
                                     {(authStep === "LOGIN" || authStep === "FORGOT_PASSWORD") && (
@@ -208,6 +210,11 @@ export default function LoginPage() {
                                                 <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                                 <input
                                                     type="text"
+                                                    name="portal_identifier"
+                                                    autoComplete="off"
+                                                    readOnly={preventAutofill}
+                                                    onFocus={() => setPreventAutofill(false)}
+                                                    onClick={() => setPreventAutofill(false)}
                                                     value={mobile}
                                                     onChange={(e) => setMobile(e.target.value)}
                                                     className={inputClasses}
@@ -239,6 +246,11 @@ export default function LoginPage() {
                                                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                                 <input
                                                     type={showPassword ? "text" : "password"}
+                                                    name="portal_secret"
+                                                    autoComplete="new-password"
+                                                    readOnly={preventAutofill}
+                                                    onFocus={() => setPreventAutofill(false)}
+                                                    onClick={() => setPreventAutofill(false)}
                                                     value={password}
                                                     onChange={(e) => setPassword(e.target.value)}
                                                     className={`${inputClasses} pr-11`}
