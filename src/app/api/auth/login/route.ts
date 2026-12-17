@@ -55,8 +55,9 @@ export async function POST(request: Request) {
             );
         }
 
-        // Role Check logic (Strict or Lenient based on requirement)
-        if (user.role !== role && user.role !== 'ADMIN' && user.role !== 'TEAM_LEAD' && user.role !== 'DEVELOPMENT_MANAGER') {
+        // Single-portal login: allow any registered user (ADMIN, STUDENT/Intern, EMPLOYEE, etc.)
+        // and let client redirect based on returned user.role. Only enforce role check if explicitly requested.
+        if (role && role !== "ALL" && role !== "INTERNS" && user.role !== role && user.role !== 'ADMIN' && user.role !== 'TEAM_LEAD' && user.role !== 'DEVELOPMENT_MANAGER') {
             return NextResponse.json(
                 { message: `Access Denied. You are registered as ${user.role}` },
                 { status: 403 }

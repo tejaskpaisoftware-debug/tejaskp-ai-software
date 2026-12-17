@@ -4,10 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
     Plus, Trash2, ScanFace, Shield, Search, 
-    UserCheck, AlertOctagon, Mic, CheckCircle2, XCircle, X
+    UserCheck, AlertOctagon, CheckCircle2, XCircle, X
 } from "lucide-react";
 import AdminFaceEnrollment from "@/components/admin/AdminFaceEnrollment";
-import AdminVoiceEnrollment from "@/components/admin/AdminVoiceEnrollment";
 
 interface AdminUser {
     id: string;
@@ -16,7 +15,6 @@ interface AdminUser {
     employeeId: string;
     role: string;
     isFaceEnrolled: boolean;
-    voicePassphrase?: string;
     createdAt: string;
 }
 
@@ -25,7 +23,6 @@ export default function AdminValidationPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEnrollModal, setShowEnrollModal] = useState(false);
-    const [showVoiceModal, setShowVoiceModal] = useState(false);
     const [selectedAdmin, setSelectedAdmin] = useState<{ id: string, name: string } | null>(null);
     const router = useRouter();
 
@@ -96,10 +93,10 @@ export default function AdminValidationPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Administrative Validation & Biometrics
+                        Administrative Validation
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Configure elevated staff access, enroll 3D facial recognition, and setup voice authentication.
+                        Configure elevated staff access and enroll facial recognition for attendance check-in.
                     </p>
                 </div>
 
@@ -196,14 +193,9 @@ export default function AdminValidationPage() {
                                                         NO FACE ID
                                                     </span>
                                                 )}
-
-                                                {admin.voicePassphrase && (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                                        <Mic className="w-2.5 h-2.5" /> VOICE
-                                                    </span>
-                                                )}
                                             </div>
                                         </td>
+
                                         <td className="py-3.5 px-4 text-right">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 <button
@@ -212,17 +204,6 @@ export default function AdminValidationPage() {
                                                 >
                                                     <ScanFace className="w-3.5 h-3.5 text-amber-600" />
                                                     <span>{admin.isFaceEnrolled ? "Re-scan Face" : "Enroll Face"}</span>
-                                                </button>
-
-                                                <button
-                                                    onClick={() => {
-                                                        setSelectedAdmin({ id: admin.id, name: admin.name });
-                                                        setShowVoiceModal(true);
-                                                    }}
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors shadow-2xs"
-                                                >
-                                                    <Mic className="w-3.5 h-3.5 text-blue-600" />
-                                                    <span>{admin.voicePassphrase ? "Update Voice" : "Voice ID"}</span>
                                                 </button>
 
                                                 <button
@@ -353,17 +334,6 @@ export default function AdminValidationPage() {
             <AdminFaceEnrollment
                 isOpen={showEnrollModal}
                 onClose={() => setShowEnrollModal(false)}
-                onSuccess={() => {
-                    fetchAdmins();
-                }}
-                userId={selectedAdmin?.id || ""}
-                userName={selectedAdmin?.name || "Admin"}
-            />
-
-            {/* Voice Enrollment Modal */}
-            <AdminVoiceEnrollment
-                isOpen={showVoiceModal}
-                onClose={() => setShowVoiceModal(false)}
                 onSuccess={() => {
                     fetchAdmins();
                 }}

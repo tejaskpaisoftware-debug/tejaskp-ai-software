@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Outfit, Orbitron, Cinzel } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -16,13 +16,19 @@ const cinzel = Cinzel({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  themeColor: "#FFD700",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.tejaskp.in'),
   title: "TejasKP AI",
   description: "Advanced dashboard for management",
   manifest: "/manifest.json",
-  themeColor: "#FFD700",
-  viewport: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0",
   icons: {
     icon: "/logo.jpg",
     shortcut: "/logo.jpg",

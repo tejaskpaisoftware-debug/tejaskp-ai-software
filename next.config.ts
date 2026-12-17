@@ -4,8 +4,13 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  compress: true,
+  poweredByHeader: false,
+  images: {
+    unoptimized: true,
+  },
   turbopack: {},
-  // Drastically accelerates page compilation by only transforming used modules from large packages
+  // Drastically accelerates page compilation and shrinks client bundles
   experimental: {
     optimizePackageImports: [
       "lucide-react",
@@ -13,6 +18,8 @@ const nextConfig: NextConfig = {
       "framer-motion",
       "html-to-image",
       "jspdf",
+      "three",
+      "@react-three/drei",
     ],
   },
   webpack: (config, { isServer }) => {

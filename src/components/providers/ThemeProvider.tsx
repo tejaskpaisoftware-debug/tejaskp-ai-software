@@ -1,16 +1,16 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import JarvisOverlay from "@/components/themes/JarvisOverlay";
-
-// ... existing code ...
 import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 
 type Theme = "light" | "dark" | "snow" | "summer" | "rain" | "cloudy" | "spring" | "avengers";
 
-import { RealisticRain } from "@/components/themes/RealisticRain";
-import { SpringTheme } from "@/components/themes/SpringTheme";
-import { AvengersTheme } from "@/components/themes/AvengersTheme";
+// Lazy-load heavy weather/special effect overlays only when an active theme uses them
+const JarvisOverlay = dynamic(() => import("@/components/themes/JarvisOverlay"), { ssr: false });
+const RealisticRain = dynamic(() => import("@/components/themes/RealisticRain").then(m => m.RealisticRain), { ssr: false });
+const SpringTheme = dynamic(() => import("@/components/themes/SpringTheme").then(m => m.SpringTheme), { ssr: false });
+const AvengersTheme = dynamic(() => import("@/components/themes/AvengersTheme").then(m => m.AvengersTheme), { ssr: false });
 
 // --- Cloud Component ---
 function DraggableCloud({ initialX, initialY, scale = 1, delay = 0 }: any) {
@@ -40,8 +40,6 @@ function DraggableCloud({ initialX, initialY, scale = 1, delay = 0 }: any) {
         </motion.div>
     )
 }
-
-import dynamic from "next/dynamic";
 
 const MoonWidget = dynamic(
     () => import("@/components/themes/Theme3DWidgets").then(mod => mod.MoonWidget),

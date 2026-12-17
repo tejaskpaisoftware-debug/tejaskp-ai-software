@@ -2,63 +2,49 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import "../stars.css"; // Import the CSS stars
-import { ScanFace, Mic } from "lucide-react";
-import FaceLoginModal, { preloadFaceModels } from "@/components/auth/FaceLoginModal";
-import VoiceLoginModal from "@/components/auth/VoiceLoginModal";
-
-
-type Role = "ADMIN" | "STUDENT" | "EMPLOYEE" | "CLIENT" | "DEVELOPMENT_MANAGER" | "TEAM_LEAD";
+import { motion } from "framer-motion";
+import "../stars.css";
 
 export default function LoginPage() {
-    const [activeRole, setActiveRole] = useState<Role>("STUDENT");
     const [mobile, setMobile] = useState("");
     const [password, setPassword] = useState("");
-    const [newPassword, setNewPassword] = useState(""); // For first time setup
+    const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
 
     // Auth State: 'LOGIN' | 'SET_PASSWORD' | 'FORGOT_PASSWORD'
     const [authStep, setAuthStep] = useState<"LOGIN" | "SET_PASSWORD" | "FORGOT_PASSWORD">("LOGIN");
-
     const [error, setError] = useState("");
-    const [showFaceModal, setShowFaceModal] = useState(false);
-    const [showVoiceModal, setShowVoiceModal] = useState(false); // NEW
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const router = useRouter();
 
-    // NEW Success Handler
-    const handleVoiceLoginSuccess = (userData: any) => {
-        sessionStorage.setItem("currentUser", JSON.stringify(userData));
-        if (userData.token) {
-            // Store token if your app uses it for API calls
-            // localStorage.setItem("token", userData.token); 
-        }
-
-        const role = userData.role;
-        if (role === "ADMIN" || role === "TEAM_LEAD" || role === "DEVELOPMENT_MANAGER") router.push("/dashboard/admin");
-        else if (role === "STUDENT") router.push("/dashboard/student");
-        else if (role === "EMPLOYEE") router.push("/dashboard/employee");
-        else if (role === "CLIENT") router.push("/dashboard/client");
-        else router.push("/dashboard");
-    };
-
-    // 🛡️ SECURITY & OPTIMIZATION: Clear stale session and Preload AI
+    // Clear stale client session on login page mount
     useEffect(() => {
         sessionStorage.removeItem("currentUser");
         sessionStorage.removeItem("user");
         localStorage.removeItem("currentUser");
         localStorage.removeItem("user");
         sessionStorage.clear();
-
-        // Warm up AI models after 2s to prioritize initial page structure
-        setTimeout(() => {
-            preloadFaceModels();
-        }, 2000);
     }, []);
+
+    const redirectByRole = (role: string) => {
+        if (role === "ADMIN" || role === "TEAM_LEAD" || role === "DEVELOPMENT_MANAGER") {
+            router.push("/dashboard/admin");
+        } else if (role === "STUDENT") {
+            router.push("/dashboard/student");
+        } else if (role === "EMPLOYEE") {
+            router.push("/dashboard/employee");
+        } else if (role === "CLIENT") {
+            router.push("/dashboard/client");
+        } else {
+            router.push("/dashboard");
+        }
+    };
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
         setError("");
+        setIsSubmitting(true);
 
         try {
             if (authStep === "SET_PASSWORD") {
@@ -74,13 +60,15 @@ export default function LoginPage() {
                 const res = await fetch("/api/auth/set-password", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ mobile, password: newPassword }),
+                    body: JSON.stringify({ mobile: mobile.trim(), password: newPassword }),
                 });
 
                 if (res.ok) {
-                    alert("Password Set Successfully! Logging in...");
+                    alert("Password Set Successfully! Please log in.");
                     setAuthStep("LOGIN");
                     setPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
                 } else {
                     const data = await res.json();
                     setError(data.message || "Failed to set password");
@@ -94,7 +82,6 @@ export default function LoginPage() {
                 body: JSON.stringify({
                     mobile: mobile.trim(),
                     password: password.trim(),
-                    role: activeRole
                 }),
             });
 
@@ -105,12 +92,7 @@ export default function LoginPage() {
                     setAuthStep("SET_PASSWORD");
                 } else if (data.status === "SUCCESS") {
                     sessionStorage.setItem("currentUser", JSON.stringify(data.user));
-                    const role = data.user.role;
-                    if (role === "ADMIN" || role === "TEAM_LEAD" || role === "DEVELOPMENT_MANAGER") router.push("/dashboard/admin");
-                    else if (role === "STUDENT") router.push("/dashboard/student");
-                    else if (role === "EMPLOYEE") router.push("/dashboard/employee");
-                    else if (role === "CLIENT") router.push("/dashboard/client");
-                    else router.push("/dashboard");
+                    redirectByRole(data.user.role);
                 }
             } else {
                 setError(data.message || "Login failed");
@@ -118,23 +100,15 @@ export default function LoginPage() {
         } catch (err) {
             console.error(err);
             setError("Connection Error");
+        } finally {
+            setIsSubmitting(false);
         }
-    };
-
-    const handleFaceLoginSuccess = (userData: any) => {
-        sessionStorage.setItem("currentUser", JSON.stringify(userData));
-        const role = userData.role;
-        if (role === "ADMIN" || role === "TEAM_LEAD" || role === "DEVELOPMENT_MANAGER") router.push("/dashboard/admin");
-        else if (role === "STUDENT") router.push("/dashboard/student");
-        else if (role === "EMPLOYEE") router.push("/dashboard/employee");
-        else if (role === "CLIENT") router.push("/dashboard/client");
-        else router.push("/dashboard");
     };
 
     const handleForgotPassword = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!mobile || mobile.length < 10) {
-            setError("Please enter a valid mobile number.");
+        if (!mobile || mobile.trim().length < 3) {
+            setError("Please enter a valid mobile number or username.");
             return;
         }
         setError("");
@@ -152,13 +126,17 @@ export default function LoginPage() {
 
             <div className="relative z-10 w-full max-w-5xl px-4 grid md:grid-cols-2 gap-8 items-center">
                 <motion.div
-                    initial={{ x: -50, opacity: 0 }}
+                    initial={{ x: -30, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
-                    transition={{ duration: 0.8 }}
+                    transition={{ duration: 0.5 }}
                     className="hidden md:block space-y-6"
                 >
                     <div className="flex items-center gap-4">
-                        <img src="/logo.jpg" alt="Logo" className="w-16 h-16 rounded-full border-2 border-yellow-500 shadow-[0_0_20px_rgba(255,215,0,0.3)]" />
+                        <img
+                            src="/logo.jpg"
+                            alt="TejasKP AI Software"
+                            className="w-16 h-16 rounded-full border-2 border-yellow-500 shadow-[0_0_20px_rgba(255,215,0,0.3)]"
+                        />
                         <div>
                             <h1 className="text-3xl font-bold text-[#FFD700] tracking-wider drop-shadow-md">TEJASKP AI</h1>
                             <p className="!text-yellow-200 tracking-[0.2em] text-sm font-medium">FUTURE IS HERE</p>
@@ -180,59 +158,48 @@ export default function LoginPage() {
                 </motion.div>
 
                 <motion.div
-                    initial={{ x: 50, opacity: 0 }}
+                    initial={{ x: 30, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.2 }}
+                    transition={{ duration: 0.5, delay: 0.1 }}
                 >
                     <div className="bg-[#121212]/80 backdrop-blur-xl border border-yellow-500/30 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
-                        <div className="flex border-b border-yellow-500/20">
-                            {["STUDENT", "EMPLOYEE", "CLIENT", "DEVELOPMENT_MANAGER", "ADMIN"].map((role) => (
-                                <button
-                                    key={role}
-                                    onClick={() => { setActiveRole(role as Role); setAuthStep("LOGIN"); setError(""); }}
-                                    className={`flex-1 py-4 text-xs font-bold tracking-wider transition-all relative ${activeRole === role
-                                        ? "text-black bg-[#FFD700]"
-                                        : "!text-white hover:text-white hover:bg-white/10"
-                                        }`}
-                                >
-                                    {role}
-                                    {activeRole === role && (
-                                        <motion.div
-                                            layoutId="activeTab"
-                                            className="absolute bottom-0 left-0 right-0 h-1 bg-white"
-                                        />
-                                    )}
-                                </button>
-                            ))}
+                        {/* Single Header Badge: INTERNS */}
+                        <div className="border-b border-yellow-500/20">
+                            <div className="w-full py-3.5 text-center text-xs font-bold tracking-[0.2em] uppercase text-black bg-[#FFD700] relative">
+                                INTERNS
+                                <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/80" />
+                            </div>
                         </div>
 
                         <div className="p-8">
                             <motion.div
-                                key={activeRole + authStep}
-                                initial={{ opacity: 0, y: 10 }}
+                                key={authStep}
+                                initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.3 }}
+                                transition={{ duration: 0.25 }}
                                 className="space-y-6"
                             >
-                                <div className="text-center mb-8">
+                                <div className="text-center mb-6">
                                     <h2 className="text-2xl font-bold text-white mb-1">
-                                        {authStep === "SET_PASSWORD" ? "Setup Password" :
-                                            activeRole === 'ADMIN' ? 'System Administration' :
-                                                activeRole === 'STUDENT' ? 'Student Portal' :
-                                                    activeRole === 'EMPLOYEE' ? 'Staff Access' :
-                                                        activeRole === 'CLIENT' ? 'Client Dashboard' :
-                                                            activeRole === 'DEVELOPMENT_MANAGER' ? 'Manager Dashboard' : ''}
+                                        {authStep === "SET_PASSWORD"
+                                            ? "Setup Password"
+                                            : authStep === "FORGOT_PASSWORD"
+                                            ? "Reset Password"
+                                            : "Interns Portal"}
                                     </h2>
                                     <p className="!text-white text-sm">
                                         {authStep === "SET_PASSWORD"
                                             ? "Create a secure password for your account"
                                             : authStep === "FORGOT_PASSWORD"
-                                                ? "Enter your mobile number to reset password"
-                                                : "Please sign in with your TEJASKP AI SOFTWARE credentials"}
+                                            ? "Enter your mobile number or username to reset password"
+                                            : "Please sign in with your TEJASKP AI SOFTWARE credentials"}
                                     </p>
                                 </div>
 
-                                <form className="space-y-4" onSubmit={authStep === "FORGOT_PASSWORD" ? handleForgotPassword : handleLogin}>
+                                <form
+                                    className="space-y-4"
+                                    onSubmit={authStep === "FORGOT_PASSWORD" ? handleForgotPassword : handleLogin}
+                                >
                                     {(authStep === "LOGIN" || authStep === "FORGOT_PASSWORD") && (
                                         <div className="space-y-2">
                                             <label className="text-xs font-bold !text-yellow-500 uppercase tracking-wider">
@@ -242,8 +209,9 @@ export default function LoginPage() {
                                                 type="text"
                                                 value={mobile}
                                                 onChange={(e) => setMobile(e.target.value)}
-                                                className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium border-opacity-50"
+                                                className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium"
                                                 placeholder="Enter mobile or username"
+                                                required
                                             />
                                         </div>
                                     )}
@@ -257,8 +225,9 @@ export default function LoginPage() {
                                                 type="password"
                                                 value={password}
                                                 onChange={(e) => setPassword(e.target.value)}
-                                                className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium border-opacity-50"
+                                                className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium"
                                                 placeholder="Enter your password"
+                                                required
                                             />
                                         </div>
                                     )}
@@ -273,8 +242,9 @@ export default function LoginPage() {
                                                     type="password"
                                                     value={newPassword}
                                                     onChange={(e) => setNewPassword(e.target.value)}
-                                                    className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium border-opacity-50"
+                                                    className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium"
                                                     placeholder="Enter new password"
+                                                    required
                                                 />
                                             </div>
                                             <div className="space-y-2">
@@ -285,8 +255,9 @@ export default function LoginPage() {
                                                     type="password"
                                                     value={confirmPassword}
                                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                                    className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium border-opacity-50"
+                                                    className="w-full bg-[#1a1a1a] border border-yellow-600/50 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all font-medium"
                                                     placeholder="Confirm new password"
+                                                    required
                                                 />
                                             </div>
                                         </>
@@ -294,7 +265,7 @@ export default function LoginPage() {
 
                                     {error && (
                                         <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
+                                            initial={{ opacity: 0, y: -8 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             className="text-red-500 text-sm text-center font-medium"
                                         >
@@ -304,78 +275,51 @@ export default function LoginPage() {
 
                                     <button
                                         type="submit"
-                                        className="w-full bg-[#FFD700] text-black font-bold py-3 rounded-lg hover:bg-[#e6c200] transition-all active:scale-95 shadow-lg shadow-yellow-500/30"
+                                        disabled={isSubmitting}
+                                        className="w-full bg-[#FFD700] text-black font-bold py-3 rounded-lg hover:bg-[#e6c200] transition-all active:scale-95 shadow-lg shadow-yellow-500/30 disabled:opacity-60 cursor-pointer"
                                     >
-                                        {authStep === "SET_PASSWORD" ? "Set Password" : "Login"}
+                                        {isSubmitting
+                                            ? "Signing in..."
+                                            : authStep === "SET_PASSWORD"
+                                            ? "Set Password"
+                                            : authStep === "FORGOT_PASSWORD"
+                                            ? "Continue"
+                                            : "Login"}
                                     </button>
 
                                     {authStep === "LOGIN" && (
-                                        <div className="flex justify-between text-sm">
+                                        <div className="flex justify-between text-sm pt-1">
                                             <button
                                                 type="button"
-                                                onClick={() => setAuthStep("FORGOT_PASSWORD")}
-                                                className="text-yellow-400 hover:underline"
+                                                onClick={() => {
+                                                    setError("");
+                                                    setAuthStep("FORGOT_PASSWORD");
+                                                }}
+                                                className="text-yellow-400 hover:underline cursor-pointer"
                                             >
                                                 Forgot Password?
                                             </button>
-                                            {/* <button
-                                                type="button"
-                                                onClick={() => setAuthStep("REGISTER")}
-                                                className="text-yellow-400 hover:underline"
-                                            >
-                                                Register
-                                            </button> */}
                                         </div>
                                     )}
 
-                                    {authStep === "FORGOT_PASSWORD" && (
+                                    {(authStep === "FORGOT_PASSWORD" || authStep === "SET_PASSWORD") && (
                                         <button
                                             type="button"
-                                            onClick={() => setAuthStep("LOGIN")}
-                                            className="text-yellow-400 hover:underline text-sm w-full text-center"
+                                            onClick={() => {
+                                                setError("");
+                                                setAuthStep("LOGIN");
+                                            }}
+                                            className="text-yellow-400 hover:underline text-sm w-full text-center cursor-pointer"
                                         >
                                             Back to Login
                                         </button>
                                     )}
                                 </form>
-
-                                {authStep === "LOGIN" && (
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowFaceModal(true)}
-                                            className="bg-transparent border border-yellow-500/50 text-yellow-500 font-bold py-4 rounded-lg hover:bg-yellow-500/10 transition-all flex items-center justify-center gap-2 active:scale-95 text-xs"
-                                        >
-                                            <ScanFace size={20} />
-                                            FACE LOGIN
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowVoiceModal(true)}
-                                            className="bg-transparent border border-blue-500/50 text-blue-400 font-bold py-4 rounded-lg hover:bg-blue-500/10 transition-all flex items-center justify-center gap-2 active:scale-95 text-xs"
-                                        >
-                                            <Mic size={20} />
-                                            VOICE LOGIN
-                                        </button>
-                                    </div>
-                                )}
                             </motion.div>
                         </div>
                     </div>
                 </motion.div>
             </div>
-
-            <FaceLoginModal
-                isOpen={showFaceModal}
-                onClose={() => setShowFaceModal(false)}
-                onSuccess={handleFaceLoginSuccess}
-            />
-
-            <VoiceLoginModal
-                isOpen={showVoiceModal}
-                onClose={() => setShowVoiceModal(false)}
-                onSuccess={handleVoiceLoginSuccess}
-            />
         </div>
     );
 }
