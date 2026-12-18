@@ -139,6 +139,41 @@ export default function DailyTasksSection({
         document.body.removeChild(link);
     };
 
+    const handleDownloadBriefPdf = async (task: AssignedTask) => {
+        try {
+            const jsPDF = (await import("jspdf")).default;
+            const doc = new jsPDF({ unit: "mm", format: "a4" });
+            doc.setFillColor(10, 25, 47);
+            doc.rect(0, 0, 210, 28, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(16);
+            doc.text("TEJASKP AI SOFTWARE — DAILY TASK BRIEF", 14, 13);
+            doc.setFontSize(10);
+            doc.setTextColor(251, 191, 36);
+            doc.text(`${task.projectName || "Daily Task"}  •  Due: ${task.deadline || todayStr}`, 14, 21);
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(13);
+            const titleLines = doc.splitTextToSize(task.title, 182);
+            doc.text(titleLines, 14, 40);
+
+            let y = 40 + titleLines.length * 7 + 4;
+            doc.setDrawColor(212, 149, 32);
+            doc.line(14, y, 196, y);
+            y += 8;
+
+            doc.setFontSize(10.5);
+            doc.setTextColor(51, 65, 85);
+            const descLines = doc.splitTextToSize(task.description || "Follow full-day shift schedule (10:30 AM – 4:30 PM).", 182);
+            doc.text(descLines, 14, y);
+
+            const safeName = task.title.replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
+            doc.save(`${safeName}_Brief.pdf`);
+        } catch (err) {
+            console.error("Brief PDF generation failed:", err);
+        }
+    };
+
     const priorityStyle: Record<string, string> = {
         HIGH: "bg-rose-50 text-rose-700 border-rose-200",
         MEDIUM: "bg-amber-50 text-amber-800 border-amber-200",
@@ -338,6 +373,16 @@ export default function DailyTasksSection({
                                             <Calendar className="w-3.5 h-3.5 text-amber-600" />
                                             Due: {task.deadline || todayStr}
                                         </span>
+                                        {pdfs.length === 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDownloadBriefPdf(task)}
+                                                className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-800 font-bold hover:underline cursor-pointer"
+                                            >
+                                                <Download className="w-3 h-3" />
+                                                <span>Download Brief PDF</span>
+                                            </button>
+                                        )}
                                     </div>
 
                                     <div className="flex items-center gap-2">

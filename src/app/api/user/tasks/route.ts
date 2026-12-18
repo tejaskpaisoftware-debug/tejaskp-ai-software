@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { assignTodayAutoTaskForUser } from "@/lib/daily-task-service";
 
 export async function GET(request: Request) {
     try {
@@ -8,6 +9,29 @@ export async function GET(request: Request) {
 
         if (!userId) {
             return NextResponse.json({ success: false, error: "User ID required" }, { status: 400 });
+        }
+
+        // Auto-assign today's domain-wise step-by-step task (Mon-Fri) if not assigned yet
+        try {
+            const userRecord = await prisma.user.findUnique({
+                where: { id: userId },
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    role: true,
+                    status: true,
+                    department: true,
+                    course: true,
+                    joiningDate: true,
+                    createdAt: true,
+                },
+            });
+            if (userRecord && userRecord.role === "STUDENT") {
+                await assignTodayAutoTaskForUser(userRecord, { sendEmail: true });
+            }
+        } catch (autoErr) {
+            console.warn("Auto daily task sync skipped:", autoErr);
         }
 
         const tasks = await prisma.task.findMany({
@@ -19,7 +43,7 @@ export async function GET(request: Request) {
                 },
                 attachments: true
             },
-            orderBy: [{ status: 'asc' }, { createdAt: 'desc' }]
+            orderBy: [{ createdAt: 'desc' }]
         });
 
         return NextResponse.json({ success: true, tasks });
