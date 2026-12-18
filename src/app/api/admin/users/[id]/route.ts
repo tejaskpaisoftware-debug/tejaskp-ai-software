@@ -143,6 +143,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         // Prevent accidentally downgrading the primary 'admin' account away from ADMIN
         const safeRole = target?.mobile?.toLowerCase() === "admin" ? "ADMIN" : role;
 
+        // Normalize unique nullable fields so empty strings never trigger Prisma P2002 duplicates
+        const normalizedEmail = email !== undefined ? (String(email || "").trim() || null) : undefined;
+        const normalizedMobile = mobile !== undefined ? String(mobile).trim() : undefined;
+        const normalizedEmployeeId = employeeId !== undefined ? (String(employeeId || "").trim() || null) : undefined;
+
         // Sync course and department for students
         const finalCourse = course || (safeRole === 'STUDENT' || target?.role === 'STUDENT' ? department : undefined);
         const finalDepartment = department || (safeRole === 'STUDENT' || target?.role === 'STUDENT' ? course : undefined);
@@ -153,8 +158,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
                 where: { id },
                 data: {
                     name: name ? name.toUpperCase() : undefined,
-                    email,
-                    mobile,
+                    email: normalizedEmail,
+                    mobile: normalizedMobile,
                     parentMobile,
                     course: finalCourse,
                     role: safeRole,
@@ -167,7 +172,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
                     // Extended Profile Fields
                     department: finalDepartment,
                     designation,
-                    employeeId,
+                    employeeId: normalizedEmployeeId,
                     photoUrl,
                     reportingManager,
                     skills,
@@ -205,7 +210,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     } catch (error: any) {
         console.error("Update Error:", error);
         if (error.code === 'P2002') {
-            return NextResponse.json({ success: false, error: "Mobile or Email already exists." }, { status: 409 });
+            const targetField = Array.isArray(error.meta?.target) ? error.meta.target.join(", ") : "Mobile, Email, or Username";
+            return NextResponse.json({ success: false, error: `${targetField} already exists.` }, { status: 409 });
         }
         return NextResponse.json({
             success: false,

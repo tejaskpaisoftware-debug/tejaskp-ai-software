@@ -10,18 +10,23 @@ export async function POST(request: Request) {
             return NextResponse.json({ message: "Mobile number required" }, { status: 400 });
         }
 
+        const normalizedData = {
+            ...data,
+            name: data.name ? data.name.toUpperCase() : undefined,
+            ...(data.email !== undefined ? { email: String(data.email || "").trim() || null } : {}),
+            ...(data.employeeId !== undefined ? { employeeId: String(data.employeeId || "").trim() || null } : {}),
+        };
+
         try {
             await prisma.user.update({
-                where: { mobile },
-                data: {
-                    ...data,
-                    name: data.name ? data.name.toUpperCase() : undefined,
-                }
+                where: { mobile: String(mobile).trim() },
+                data: normalizedData
             });
             return NextResponse.json({ message: "User updated successfully" });
         } catch (e: any) {
             if (e.code === 'P2002') {
-                return NextResponse.json({ message: "Mobile or Email already exists" }, { status: 409 });
+                const targetField = Array.isArray(e.meta?.target) ? e.meta.target.join(", ") : "Mobile, Email, or Username";
+                return NextResponse.json({ message: `${targetField} already exists` }, { status: 409 });
             }
             return NextResponse.json({ message: "User not found" }, { status: 404 });
         }
