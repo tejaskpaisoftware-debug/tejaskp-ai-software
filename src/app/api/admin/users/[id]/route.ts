@@ -114,10 +114,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         const auth = await getAuthUser();
         if (!id) return NextResponse.json({ message: "ID Required" }, { status: 400 });
 
+        const target = await prisma.user.findUnique({ where: { id }, select: { department: true, role: true, mobile: true } });
+
         // Role Check
         if (auth && auth.role === "TEAM_LEAD") {
             const lead = await prisma.user.findUnique({ where: { id: auth.userId }, select: { department: true } });
-            const target = await prisma.user.findUnique({ where: { id }, select: { department: true, role: true } });
             if (!target || target.role !== "STUDENT" || target.department !== lead?.department) {
                 return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
             }
@@ -139,9 +140,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             pendingAmount = Number(totalFees) - Number(paidAmount);
         }
 
+        // Prevent accidentally downgrading the primary 'admin' account away from ADMIN
+        const safeRole = target?.mobile?.toLowerCase() === "admin" ? "ADMIN" : role;
+
         // Sync course and department for students
-        const finalCourse = course || (role === 'STUDENT' || target?.role === 'STUDENT' ? department : undefined);
-        const finalDepartment = department || (role === 'STUDENT' || target?.role === 'STUDENT' ? course : undefined);
+        const finalCourse = course || (safeRole === 'STUDENT' || target?.role === 'STUDENT' ? department : undefined);
+        const finalDepartment = department || (safeRole === 'STUDENT' || target?.role === 'STUDENT' ? course : undefined);
 
         const result = await prisma.$transaction(async (tx) => {
             console.log("Updating User:", id, "With Salary:", body.salaryDetails);
@@ -153,7 +157,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
                     mobile,
                     parentMobile,
                     course: finalCourse,
-                    role,
+                    role: safeRole,
                     status,
                     totalFees: totalFees !== undefined ? Number(totalFees) : undefined,
                     paidAmount: paidAmount !== undefined ? Number(paidAmount) : undefined,

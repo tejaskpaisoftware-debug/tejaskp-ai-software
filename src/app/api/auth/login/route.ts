@@ -14,15 +14,24 @@ export async function POST(request: Request) {
         const { mobile, password, role } = body;
         const identifier = String(mobile || "").trim();
 
-        const user = await prisma.user.findFirst({
+        const identifierVariants = identifier.toLowerCase() === "admin"
+            ? ["admin", "Admin", "ADMIN"]
+            : [identifier];
+
+        const candidates = await prisma.user.findMany({
             where: {
                 OR: [
-                    { mobile: identifier },
+                    { mobile: { in: identifierVariants } },
                     { email: identifier },
                     { employeeId: identifier }
                 ]
             }
         });
+
+        const user = candidates.find((u) => u.role === "ADMIN")
+            || candidates.find((u) => u.mobile?.toLowerCase() === "admin")
+            || candidates[0]
+            || null;
 
         if (!user) {
             return NextResponse.json(
@@ -93,7 +102,7 @@ export async function POST(request: Request) {
         }
 
         // Fallback for default Admin: allow either "admin" or "admin123"
-        if (!passwordIsValid && (user.role === 'ADMIN' || user.mobile === 'admin')) {
+        if (!passwordIsValid && (user.role === 'ADMIN' || user.mobile?.toLowerCase() === 'admin')) {
             if (inputPass === 'admin' || inputPass === 'admin123') {
                 passwordIsValid = true;
                 needsMigration = true;
