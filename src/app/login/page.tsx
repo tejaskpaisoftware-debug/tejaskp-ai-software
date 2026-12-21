@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Phone, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
-import "../stars.css";
+import GoldenWaveBackground from "@/components/login/GoldenWaveBackground";
 
 export default function LoginPage() {
     const [mobile, setMobile] = useState("");
@@ -122,14 +122,9 @@ export default function LoginPage() {
         "w-full bg-[#0d0d0f] border border-white/15 rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition-all font-medium [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_#0d0d0f_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:#ffffff]";
 
     return (
-        <div className="min-h-screen bg-[#050507] text-white font-sans flex items-center justify-center relative overflow-hidden py-10">
-            {/* Ambient Background */}
-            <div className="absolute inset-0 z-0 pointer-events-none">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(234,179,8,0.08),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(234,179,8,0.06),_transparent_45%)]" />
-                <div className="stars-small" />
-                <div className="stars-medium" />
-                <div className="stars-large" />
-            </div>
+        <div className="min-h-[100dvh] bg-[#040406] text-white font-sans flex items-center justify-center relative overflow-hidden py-8 sm:py-10">
+            {/* Live Flowing Golden Silk Wave Background */}
+            <GoldenWaveBackground />
 
             <div className="relative z-10 w-full max-w-5xl px-4 sm:px-6 grid md:grid-cols-2 gap-10 lg:gap-14 items-center">
                 {/* Left Brand Showcase */}
@@ -158,7 +153,7 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    <p className="text-slate-300 leading-relaxed text-base font-light max-w-md">
+                    <p className="text-slate-300 leading-relaxed text-base font-light max-w-md border-l-2 border-amber-500/80 pl-4">
                         Access your dedicated learning and internship portal to track daily tasks, attendance, documents, and performance analytics seamlessly.
                     </p>
                 </motion.div>
@@ -168,8 +163,11 @@ export default function LoginPage() {
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.45, delay: 0.1 }}
+                    className="relative"
                 >
-                    <div className="relative bg-[#111114]/90 backdrop-blur-2xl border border-amber-500/25 rounded-3xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] overflow-hidden">
+                    {/* Subtle warm gold reflection glow under card */}
+                    <div className="pointer-events-none absolute -bottom-6 left-8 right-8 h-10 bg-amber-500/20 blur-2xl rounded-full" />
+                    <div className="relative bg-[#0c0c0f]/85 backdrop-blur-2xl border border-amber-400/35 rounded-3xl shadow-[0_0_50px_-12px_rgba(245,158,11,0.22),0_25px_70px_-15px_rgba(0,0,0,0.9)] overflow-hidden">
                         <div className="p-7 sm:p-9">
                             <motion.div
                                 key={authStep}
@@ -188,11 +186,17 @@ export default function LoginPage() {
                                             : "Interns Portal"}
                                     </h2>
                                     <p className="text-slate-400 text-xs sm:text-sm">
-                                        {authStep === "SET_PASSWORD"
-                                            ? "Create a secure password for your account"
-                                            : authStep === "FORGOT_PASSWORD"
-                                            ? "Enter your mobile number to reset password"
-                                            : "Sign in with your TEJASKP AI SOFTWARE credentials"}
+                                        {authStep === "SET_PASSWORD" ? (
+                                            "Create a secure password for your account"
+                                        ) : authStep === "FORGOT_PASSWORD" ? (
+                                            "Enter your mobile number to reset password"
+                                        ) : (
+                                            <>
+                                                Sign in with your{" "}
+                                                <span className="text-amber-400 font-semibold">TEJASKP AI SOFTWARE</span>{" "}
+                                                credentials
+                                            </>
+                                        )}
                                     </p>
                                 </div>
 
