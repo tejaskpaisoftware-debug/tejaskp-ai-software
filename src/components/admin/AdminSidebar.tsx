@@ -84,7 +84,6 @@ const menuItems: MenuItem[] = [
             { name: "Assessment Submissions", href: "/dashboard/admin/documents/assessment", icon: FileCode },
         ]
     },
-    { name: "Payroll Automation", href: "/dashboard/admin/payroll", icon: DollarSign },
     { name: "Billing", href: "/dashboard/admin/billing", icon: Receipt },
     { name: "Invoices", href: "/dashboard/admin/invoices", icon: FileSpreadsheet },
     { name: "Daily Updates", href: "/dashboard/admin/updates", icon: Megaphone },
@@ -148,7 +147,7 @@ export default function AdminSidebar({
     // Filter menu items based on ROLE
     const filteredMenuItems = menuItems.map(item => {
         if (userRole === "TEAM_LEAD") {
-            const forbiddenTopLevel = ["Payroll Automation", "Billing", "Invoices", "Revenue", "System Logs", "Settings"];
+            const forbiddenTopLevel = ["Billing", "Invoices", "Revenue", "System Logs", "Settings"];
             if (forbiddenTopLevel.includes(item.name)) return null;
 
             if (item.subItems) {

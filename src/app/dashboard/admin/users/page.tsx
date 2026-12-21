@@ -10,7 +10,7 @@ import jsPDF from "jspdf";
 import { toPng, toJpeg } from "html-to-image";
 import UserCard from "./UserCard";
 import AttendanceChartModal from "@/components/admin/AttendanceChartModal";
-import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock, KeyRound, Lock, Eye, EyeOff } from "lucide-react";
+import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock, KeyRound, Lock, Eye, EyeOff, ChevronDown, Layers } from "lucide-react";
 
 interface User {
     id: string;
@@ -56,6 +56,8 @@ export default function UsersPage() {
     const router = useRouter();
     const [users, setUsers] = useState<User[]>([]);
     const [activeRole, setActiveRole] = useState("STUDENT"); // Default tab
+    const [selectedDomain, setSelectedDomain] = useState("ALL");
+    const [showDomainMenu, setShowDomainMenu] = useState(false);
     const [loading, setLoading] = useState(true);
     const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
     const [uploadMsg, setUploadMsg] = useState('');
@@ -1242,21 +1244,21 @@ export default function UsersPage() {
             </AnimatePresence>
 
             {/* Recent Users Widget Box */}
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
-                <div>
+            <header className="flex flex-col xl:flex-row xl:items-center justify-between pb-6 border-b border-slate-200 gap-4">
+                <div className="min-w-0">
                     <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                         User Management
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">Manage all registered users, permissions, documents, and credentials.</p>
                 </div>
-                <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
+                <div className="flex flex-wrap lg:flex-nowrap gap-2 items-center w-full xl:w-auto shrink-0">
                     <div className="relative group w-full sm:w-auto">
                         <input
                             type="text"
                             placeholder="Search users..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-white border border-slate-200 text-slate-800 rounded-lg py-2 px-3 pl-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 w-full sm:w-64 placeholder-slate-400 shadow-xs transition-all"
+                            className="bg-white border border-slate-200 text-slate-800 rounded-lg py-2 px-3 pl-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 w-full sm:w-52 placeholder-slate-400 shadow-xs transition-all"
                         />
                         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
                         {searchQuery && (
@@ -1270,20 +1272,20 @@ export default function UsersPage() {
                     </div>
                     <button
                         onClick={() => router.push('/dashboard/admin/register')}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                         <span>➕</span> Register New User
                     </button>
                     <button
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadStatus === 'uploading'}
-                        className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-lg text-xs font-semibold transition-all shadow-xs disabled:opacity-50 flex items-center gap-1.5"
+                        className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all shadow-xs disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                         <span>📂</span> Upload Excel
                     </button>
                     <button
                         onClick={fetchUsers}
-                        className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs shadow-amber-500/20"
+                        className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-lg text-xs font-bold transition-all shadow-xs shadow-amber-500/20 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                         Refresh List
                     </button>
@@ -1312,108 +1314,212 @@ export default function UsersPage() {
                                 }
                             }
                         }}
-                        className="bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 px-3 py-2 rounded-lg text-xs font-semibold transition-all shadow-xs"
+                        className="bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 px-3 py-2 rounded-lg text-xs font-semibold transition-all shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
                     >
                         ⚠️ Clear Data
                     </button>
                 </div>
             </header>
 
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
-                {["ALL", "RECENT", "STUDENT", "TEAM_LEAD", "EMPLOYEE", "CLIENT", "ADMIN", "PENDING_FEES"].map((role) => {
-                    const count = role === "ALL" ? filteredUsers.length :
-                        role === "RECENT" ? filteredUsers.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length :
-                            role === "PENDING_FEES" ? filteredUsers.filter(u => (u.pendingAmount || 0) > 0).length :
-                                filteredUsers.filter(u => u.role === role).length;
+            {(() => {
+                const STANDARD_DOMAINS = [
+                    "Web Development",
+                    "Cyber Security & Cloud Computing",
+                    "Data Analysis",
+                    "AI/ML Python",
+                ];
+                const dynamicDomains = Array.from(
+                    new Set(
+                        users
+                            .map((u) => (u.department || u.course || "").trim())
+                            .filter(Boolean)
+                    )
+                );
+                const allDomainOptions = Array.from(new Set([...STANDARD_DOMAINS, ...dynamicDomains]));
 
-                    const isActive = activeRole === role;
+                const matchesDomain = (u: User, dom: string) => {
+                    if (dom === "ALL") return true;
+                    const text = `${u.department || ""} ${u.course || ""}`.toLowerCase();
+                    const d = dom.toLowerCase();
+                    if (d.includes("cyber")) return text.includes("cyber") || text.includes("cloud") || text.includes("security");
+                    if (d.includes("ai/ml")) return text.includes("ai") || text.includes("ml") || text.includes("python");
+                    if (d.includes("data")) return text.includes("data") || text.includes("analytics") || text.includes("power bi") || text.includes("sql");
+                    if (d.includes("web")) return text.includes("web") || text.includes("mern") || text.includes("full stack") || text.includes("frontend") || text.includes("react");
+                    return text.includes(d);
+                };
 
-                    return (
-                        <button
-                            key={role}
-                            onClick={() => setActiveRole(role)}
-                            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
-                                isActive
-                                    ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20"
-                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                        >
-                            <span>
-                                {role === "ALL" ? "All Users" :
-                                    role === "RECENT" ? "Recently Added" :
-                                        role === "STUDENT" ? "Students" :
-                                            role === "TEAM_LEAD" ? "Team Leads" :
-                                                role === "EMPLOYEE" ? "Employees" :
-                                                    role === "CLIENT" ? "Clients" :
-                                                        role === "PENDING_FEES" ? "Pending Fees" : "Admins"}
-                            </span>
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                                isActive ? "bg-slate-950/20 text-slate-950" : "bg-slate-100 text-slate-500"
-                            }`}>
-                                {count}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+                const matchesRole = (u: User) => {
+                    if (activeRole === "ALL") return true;
+                    if (activeRole === "RECENT") return new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+                    return u.role === activeRole;
+                };
 
-            {
-                loading ? (
-                    <div className="text-center py-20 text-gold-theme animate-pulse">Loading users...</div>
-                ) : (
-                    <div className="space-y-12">
-                        {/* Render Selected Role Content */}
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={activeRole}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.2 }}
-                            >
-                                {filteredUsers
-                                    .filter(u => activeRole === "ALL" || (activeRole === "RECENT" ? new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) : activeRole === "PENDING_FEES" ? (u.pendingAmount || 0) > 0 : u.role === activeRole))
-                                    .length === 0 ? (
-                                    <div className="text-center py-20 text-muted-foreground border border-dashed border-theme rounded-xl">
-                                        <p className="text-xl">No {activeRole === "ALL" ? "users" : activeRole === "RECENT" ? "recent users" : activeRole === "PENDING_FEES" ? "pending payments" : activeRole.toLowerCase() + "s"} found.</p>
-                                        <p className="text-sm mt-2">Try adjusting your search{activeRole !== "PENDING_FEES" && ` or add a new ${activeRole === "ALL" ? "user" : activeRole.toLowerCase()}`}.</p>
-                                        <button
-                                            onClick={() => router.push('/dashboard/admin/register')}
-                                            className="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs inline-flex items-center gap-1.5 shadow-sm"
-                                        >
-                                            <span>➕</span> Register New User
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-                                        {filteredUsers
-                                            .filter(u => activeRole === "ALL" || (activeRole === "RECENT" ? new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) : activeRole === "PENDING_FEES" ? (u.pendingAmount || 0) > 0 : u.role === activeRole))
-                                            .map((user) => (
-                                                <UserCard
-                                                    key={user.id}
-                                                    user={user}
-                                                    onEdit={(u) => { setEditingUser(u); setNewPassword(''); setShowEditPassword(false); }}
-                                                    onStatusUpdate={handleUpdateStatus}
-                                                    onDelete={handleDelete}
-                                                    onSalarySlip={openSalarySlipModal}
-                                                    onProfileApproval={setApprovalUser}
-                                                    onMarkLate={handleMarkLate}
-                                                    onMarkSickLeave={handleMarkSickLeave}
-                                                    onMarkCasualLeave={handleMarkCasualLeave}
-                                                    onSendReport={(u) => setReportModal({ isOpen: true, user: u as unknown as User })}
-                                                    onViewAttendanceChart={(u) => {
-                                                        console.log('PROP TRIGGERED IN PAGE.TSX FOR USER:', (u as any)?.name);
-                                                        setAttendanceModal({ isOpen: true, user: u as unknown as User });
-                                                    }}
-                                                />
-                                            ))}
-                                    </div>
+                const domainScopedUsers = filteredUsers.filter((u) => matchesDomain(u, selectedDomain));
+                const displayedUsers = domainScopedUsers.filter(matchesRole);
+
+                return (
+                    <>
+                        <div className="flex flex-wrap items-center gap-2 pb-2">
+                            {["ALL", "RECENT", "STUDENT", "TEAM_LEAD", "ADMIN"].map((role) => {
+                                const count = role === "ALL" ? domainScopedUsers.length :
+                                    role === "RECENT" ? domainScopedUsers.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length :
+                                        domainScopedUsers.filter(u => u.role === role).length;
+
+                                const isActive = activeRole === role;
+
+                                return (
+                                    <button
+                                        key={role}
+                                        onClick={() => setActiveRole(role)}
+                                        className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                                            isActive
+                                                ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20"
+                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                        }`}
+                                    >
+                                        <span>
+                                            {role === "ALL" ? "All Users" :
+                                                role === "RECENT" ? "Recently Added" :
+                                                    role === "STUDENT" ? "Students" :
+                                                        role === "TEAM_LEAD" ? "Team Leads" : "Admins"}
+                                        </span>
+                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                                            isActive ? "bg-slate-950/20 text-slate-950" : "bg-slate-100 text-slate-500"
+                                        }`}>
+                                            {count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+
+                            {/* Domain Filter Dropdown Button */}
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDomainMenu((prev) => !prev)}
+                                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                                        selectedDomain !== "ALL"
+                                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-amber-300"
+                                    }`}
+                                >
+                                    <Layers className={`w-3.5 h-3.5 ${selectedDomain !== "ALL" ? "text-amber-400" : "text-amber-600"}`} />
+                                    <span>{selectedDomain === "ALL" ? "Domain" : selectedDomain}</span>
+                                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDomainMenu ? "rotate-180" : ""}`} />
+                                </button>
+
+                                {showDomainMenu && (
+                                    <>
+                                        <div
+                                            className="fixed inset-0 z-30"
+                                            onClick={() => setShowDomainMenu(false)}
+                                        />
+                                        <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-40">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedDomain("ALL");
+                                                    setShowDomainMenu(false);
+                                                }}
+                                                className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50 cursor-pointer ${
+                                                    selectedDomain === "ALL" ? "font-bold text-amber-700 bg-amber-50/70" : "text-slate-700"
+                                                }`}
+                                            >
+                                                <span>All Domains</span>
+                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                                    {filteredUsers.filter(matchesRole).length}
+                                                </span>
+                                            </button>
+                                            <div className="my-1 border-t border-slate-100" />
+                                            <div className="max-h-60 overflow-y-auto">
+                                                {allDomainOptions.map((dom) => {
+                                                    const domCount = filteredUsers
+                                                        .filter(matchesRole)
+                                                        .filter((u) => matchesDomain(u, dom)).length;
+                                                    return (
+                                                        <button
+                                                            key={dom}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedDomain(dom);
+                                                                setShowDomainMenu(false);
+                                                            }}
+                                                            className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 cursor-pointer ${
+                                                                selectedDomain === dom ? "font-bold text-amber-700 bg-amber-50/70" : "text-slate-700"
+                                                            }`}
+                                                        >
+                                                            <span className="truncate">{dom}</span>
+                                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                                                                {domCount}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </>
                                 )}
-                            </motion.div>
-                        </AnimatePresence>
-                    </div>
-                )
-            }
+                            </div>
+                        </div>
+
+                        {loading ? (
+                            <div className="text-center py-20 text-gold-theme animate-pulse">Loading users...</div>
+                        ) : (
+                            <div className="space-y-12">
+                                <AnimatePresence mode="wait">
+                                    <motion.div
+                                        key={`${activeRole}_${selectedDomain}`}
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        transition={{ duration: 0.2 }}
+                                    >
+                                        {displayedUsers.length === 0 ? (
+                                            <div className="text-center py-20 text-muted-foreground border border-dashed border-theme rounded-xl">
+                                                <p className="text-xl">
+                                                    No {activeRole === "ALL" ? "users" : activeRole === "RECENT" ? "recent users" : activeRole.toLowerCase() + "s"}
+                                                    {selectedDomain !== "ALL" ? ` in ${selectedDomain}` : ""} found.
+                                                </p>
+                                                <p className="text-sm mt-2">
+                                                    Try adjusting your search or domain filter.
+                                                </p>
+                                                <button
+                                                    onClick={() => router.push('/dashboard/admin/register')}
+                                                    className="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                                                >
+                                                    <span>➕</span> Register New User
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+                                                {displayedUsers.map((user) => (
+                                                    <UserCard
+                                                        key={user.id}
+                                                        user={user}
+                                                        onEdit={(u) => { setEditingUser(u); setNewPassword(''); setShowEditPassword(false); }}
+                                                        onStatusUpdate={handleUpdateStatus}
+                                                        onDelete={handleDelete}
+                                                        onSalarySlip={openSalarySlipModal}
+                                                        onProfileApproval={setApprovalUser}
+                                                        onMarkLate={handleMarkLate}
+                                                        onMarkSickLeave={handleMarkSickLeave}
+                                                        onMarkCasualLeave={handleMarkCasualLeave}
+                                                        onSendReport={(u) => setReportModal({ isOpen: true, user: u as unknown as User })}
+                                                        onViewAttendanceChart={(u) => {
+                                                            console.log('PROP TRIGGERED IN PAGE.TSX FOR USER:', (u as any)?.name);
+                                                            setAttendanceModal({ isOpen: true, user: u as unknown as User });
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
+                                    </motion.div>
+                                </AnimatePresence>
+                            </div>
+                        )}
+                    </>
+                );
+            })()}
 
             {/* PROFILE APPROVAL MODAL */}
             <AnimatePresence>
