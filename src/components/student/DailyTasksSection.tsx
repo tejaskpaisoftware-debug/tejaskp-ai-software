@@ -260,7 +260,7 @@ export default function DailyTasksSection({
             ).split("\n");
 
             type SectionBlock = {
-                kind: "OBJECTIVE" | "SCHEDULE_HEADER" | "SESSION" | "STEPS" | "DELIVERABLES" | "BODY";
+                kind: "OBJECTIVE" | "SCHEDULE_HEADER" | "SESSION" | "STEPS" | "COMMANDS" | "DELIVERABLES" | "BODY";
                 heading: string;
                 lines: string[];
             };
@@ -294,6 +294,9 @@ export default function DailyTasksSection({
                 } else if (/^HOW TO COMPLETE/i.test(line)) {
                     flush();
                     current = { kind: "STEPS", heading: "HOW TO COMPLETE (STEP-BY-STEP GUIDE)", lines: [] };
+                } else if (/^COMMANDS\s*\/\s*QUERIES\s*REFERENCE/i.test(line)) {
+                    flush();
+                    current = { kind: "COMMANDS", heading: "PRACTICAL COMMANDS & QUERIES (WITH EXPLANATION)", lines: [] };
                 } else if (/^REQUIRED DELIVERABLES/i.test(line)) {
                     flush();
                     current = { kind: "DELIVERABLES", heading: "REQUIRED DELIVERABLES & SUBMISSION CHECKLIST", lines: [] };
@@ -418,6 +421,128 @@ export default function DailyTasksSection({
                         y += rowH + 1.2;
                     });
                     y += 4;
+                } else if (block.kind === "COMMANDS") {
+                    ensureSpace(16);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10);
+                    doc.setTextColor(10, 25, 47);
+                    doc.text(block.heading, marginX, y + 3);
+                    doc.setDrawColor(212, 149, 32);
+                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
+                    y += 9;
+
+                    type CmdEntry = { title: string; codeLines: string[]; explainLines: string[] };
+                    const entries: CmdEntry[] = [];
+                    let curCmd: CmdEntry | null = null;
+                    let readingExplain = false;
+
+                    for (const l of block.lines) {
+                        if (/^>>\s*/.test(l)) {
+                            if (curCmd) entries.push(curCmd);
+                            curCmd = { title: l.replace(/^>>\s*/, "").trim(), codeLines: [], explainLines: [] };
+                            readingExplain = false;
+                        } else if (/^EXPLAIN:\s*/i.test(l)) {
+                            readingExplain = true;
+                            if (curCmd) curCmd.explainLines.push(l.replace(/^EXPLAIN:\s*/i, "").trim());
+                        } else if (curCmd) {
+                            if (readingExplain) {
+                                curCmd.explainLines.push(l);
+                            } else {
+                                curCmd.codeLines.push(l);
+                            }
+                        }
+                    }
+                    if (curCmd) entries.push(curCmd);
+
+                    for (const entry of entries) {
+                        const titleLines = doc.splitTextToSize(entry.title, contentW - 10);
+                        const wrappedCode: string[] = [];
+                        doc.setFont("courier", "normal");
+                        doc.setFontSize(8.2);
+                        for (const cl of entry.codeLines) {
+                            const split = doc.splitTextToSize(cl, contentW - 12);
+                            wrappedCode.push(...split);
+                        }
+                        doc.setFont("helvetica", "normal");
+                        doc.setFontSize(8.8);
+                        const explainText = entry.explainLines.join(" ");
+                        const wrappedExplain = explainText
+                            ? doc.splitTextToSize(explainText, contentW - 12)
+                            : [];
+
+                        const headerH = titleLines.length * 4.5 + 4;
+                        const codeH = wrappedCode.length > 0 ? wrappedCode.length * 4.1 + 6 : 0;
+                        const explainH = wrappedExplain.length > 0 ? wrappedExplain.length * 4.4 + 8 : 0;
+                        const totalCardH = headerH + codeH + explainH + 1;
+
+                        // If card fits on a single page, keep it together; otherwise allow normal flow
+                        if (totalCardH < bottomLimit - 30) {
+                            ensureSpace(totalCardH + 4);
+                        } else {
+                            ensureSpace(headerH + 18);
+                        }
+
+                        // Card title bar
+                        doc.setFillColor(241, 245, 249);
+                        doc.setDrawColor(203, 213, 225);
+                        doc.rect(marginX, y, contentW, headerH, "FD");
+                        doc.setFillColor(212, 149, 32);
+                        doc.rect(marginX, y, 2.2, headerH, "F");
+                        doc.setFont("helvetica", "bold");
+                        doc.setFontSize(8.8);
+                        doc.setTextColor(15, 23, 42);
+                        doc.text(titleLines, marginX + 5.5, y + 5.1);
+                        y += headerH;
+
+                        // Dark terminal code box
+                        if (wrappedCode.length > 0) {
+                            let codeIdx = 0;
+                            while (codeIdx < wrappedCode.length) {
+                                const availLines = Math.max(1, Math.floor((bottomLimit - y - 6) / 4.1));
+                                const chunk = wrappedCode.slice(codeIdx, codeIdx + availLines);
+                                const chunkH = chunk.length * 4.1 + 5.5;
+                                ensureSpace(chunkH);
+                                doc.setFillColor(15, 23, 42);
+                                doc.rect(marginX, y, contentW, chunkH, "F");
+                                doc.setFont("courier", "normal");
+                                doc.setFontSize(8.2);
+                                doc.setTextColor(226, 232, 240);
+                                let cy = y + 4.5;
+                                for (const cl of chunk) {
+                                    doc.text(cl, marginX + 5.5, cy);
+                                    cy += 4.1;
+                                }
+                                y += chunkH;
+                                codeIdx += chunk.length;
+                                if (codeIdx < wrappedCode.length) {
+                                    doc.addPage();
+                                    drawHeader(true);
+                                    y = 26;
+                                }
+                            }
+                        }
+
+                        // Explanation box
+                        if (wrappedExplain.length > 0) {
+                            const exH = wrappedExplain.length * 4.4 + 7.5;
+                            ensureSpace(exH + 2);
+                            doc.setFillColor(255, 251, 235);
+                            doc.setDrawColor(253, 230, 138);
+                            doc.rect(marginX, y, contentW, exH, "FD");
+                            doc.setFont("helvetica", "bold");
+                            doc.setFontSize(7.5);
+                            doc.setTextColor(146, 64, 14);
+                            doc.text("WHAT IT DOES:", marginX + 5.5, y + 4.6);
+                            doc.setFont("helvetica", "normal");
+                            doc.setFontSize(8.6);
+                            doc.setTextColor(51, 65, 85);
+                            doc.text(wrappedExplain, marginX + 5.5, y + 9.2);
+                            y += exH;
+                        }
+
+                        y += 5;
+                    }
+                    y += 2;
                 } else if (block.kind === "DELIVERABLES") {
                     const itemWrapped = block.lines.map((l) =>
                         doc.splitTextToSize(l.replace(/^\[[ x]?\]\s*|^[-*]\s*/i, ""), contentW - 14)

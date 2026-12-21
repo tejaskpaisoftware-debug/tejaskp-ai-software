@@ -159,14 +159,34 @@ export function calculateWorkingDayNumber(startDateStr: string, targetDateStr: s
  * Clean ASCII/WinAnsi-safe structured brief so both the portal card and jsPDF
  * render crisply with zero broken emoji glyphs.
  */
+type CommandReference = {
+    title: string;
+    code: string;
+    explanation: string;
+};
+
 function formatFullDayBrief(spec: {
     objective: string;
     morning: [string, string[]];
     afternoon: [string, string[]];
     evening: [string, string[]];
     steps: string[];
+    commands?: CommandReference[];
     deliverables: string[];
 }): string {
+    const commandBlock =
+        spec.commands && spec.commands.length > 0
+            ? [
+                  ``,
+                  `COMMANDS / QUERIES REFERENCE (WITH EXPLANATION):`,
+                  ...spec.commands.flatMap((c, idx) => [
+                      `>> ${idx + 1}. ${c.title}`,
+                      ...c.code.split("\n"),
+                      `EXPLAIN: ${c.explanation}`,
+                  ]),
+              ]
+            : [];
+
     return [
         `OBJECTIVE:`,
         spec.objective,
@@ -184,6 +204,7 @@ function formatFullDayBrief(spec: {
         ``,
         `HOW TO COMPLETE (STEP-BY-STEP GUIDE):`,
         ...spec.steps.map((s, i) => `${i + 1}. ${s}`),
+        ...commandBlock,
         ``,
         `REQUIRED DELIVERABLES (BY 4:30 PM):`,
         ...spec.deliverables.map((d) => `[ ] ${d}`),
@@ -198,6 +219,7 @@ type CompactDaySpec = {
     afternoon: [string, string[]];
     evening: [string, string[]];
     steps: string[];
+    commands?: CommandReference[];
     deliverables: string[];
 };
 
@@ -930,6 +952,38 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Compare unencrypted HTTP payload visibility vs encrypted HTTPS.",
                 "Compile screenshots and findings into a Network Audit PDF.",
             ],
+            commands: [
+                {
+                    title: "List All Listening TCP/UDP Ports & Processes (Linux)",
+                    code: "ss -tulnp",
+                    explanation: "-t = TCP, -u = UDP, -l = listening ports only, -n = numeric port numbers (no DNS delay), -p = shows the process name and PID owning each port.",
+                },
+                {
+                    title: "Check Active Ports & PIDs (Windows PowerShell)",
+                    code: "netstat -ano | findstr LISTENING",
+                    explanation: "-a shows all connections/ports, -n displays numeric IP and port, -o prints the owning Process ID (PID) so you can identify which app opened the port.",
+                },
+                {
+                    title: "Inspect IP Addresses, Subnet & Default Gateway",
+                    code: "ip addr show && ip route show\n# Windows alternative:\nipconfig /all",
+                    explanation: "Displays your network interface IP, CIDR subnet mask (e.g., /24), DNS servers, and default gateway used to route external traffic.",
+                },
+                {
+                    title: "Local Host Port & Service Scan (Authorized Local Lab Only)",
+                    code: "nmap -sV -sC 127.0.0.1",
+                    explanation: "-sV detects service versions running on open ports and -sC runs safe default NSE scripts to flag misconfigurations or outdated banners on your own machine.",
+                },
+                {
+                    title: "Wireshark Display Filters (TCP Handshake, DNS, HTTP, TLS)",
+                    code: "tcp.flags.syn == 1 && tcp.flags.ack == 0\ndns\nhttp.request\ntls.handshake.type == 1",
+                    explanation: "Filter 1 spots new TCP connection attempts (SYN flood/port scan check). dns shows domain lookups. http.request reveals unencrypted URLs. tls.handshake.type == 1 shows encrypted HTTPS Client Hello packets.",
+                },
+                {
+                    title: "CLI Packet Capture with tshark (Save to PCAP)",
+                    code: "tshark -i eth0 -c 200 -w capture.pcap\ntshark -r capture.pcap -Y \"dns || http\"",
+                    explanation: "-i selects interface, -c 200 captures 200 packets, -w saves to file. Second command reads capture.pcap and displays only DNS or HTTP packets.",
+                },
+            ],
             deliverables: [
                 "Annotated Wireshark analysis screenshots",
                 "Display filter cheat-sheet used",
@@ -968,6 +1022,28 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Implement proper fix in code (prepared statements, escaping, auth guard).",
                 "Re-test each endpoint confirming the exploit payload now fails safely.",
                 "Write concise VAPT report with before/after verification screenshots.",
+            ],
+            commands: [
+                {
+                    title: "Inspect HTTP Security Headers of a Local App",
+                    code: "curl -sI http://localhost:3000 | grep -iE 'x-frame|content-security|strict-transport|x-content-type'",
+                    explanation: "-s runs silently, -I fetches only response headers. Checks whether clickjacking (X-Frame-Options), XSS (CSP), HTTPS enforcement (HSTS), and MIME-sniffing protections are enabled.",
+                },
+                {
+                    title: "Safe Parameterized SQL Query (Prevents SQL Injection)",
+                    code: "// Vulnerable:\nSELECT * FROM users WHERE email = '" + "' + input + '" + "';\n// Safe (Prisma / Prepared Statement):\nSELECT * FROM users WHERE email = $1;",
+                    explanation: "String concatenation lets attackers inject SQL syntax like OR '1'='1'. Parameterized queries ($1 / ORM bindings) separate SQL code from user data completely.",
+                },
+                {
+                    title: "Test Broken Access Control Locally (Unauthenticated Request)",
+                    code: "curl -i http://localhost:3000/api/admin/users",
+                    explanation: "Sends a request with NO auth token/cookie to confirm whether protected admin endpoints properly return 401 Unauthorized or 403 Forbidden instead of leaking data.",
+                },
+                {
+                    title: "Check Running Docker Vulnerable Lab (Juice Shop Local)",
+                    code: "docker run --rm -p 127.0.0.1:3001:3000 bkimminich/juice-shop",
+                    explanation: "Starts OWASP Juice Shop bound strictly to 127.0.0.1 (localhost only, unreachable from external network) for safe ethical vulnerability practice.",
+                },
             ],
             deliverables: [
                 "OWASP vulnerability findings report (severity rated)",
@@ -1008,6 +1084,28 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Draft incident response steps if an API key is accidentally pushed to GitHub.",
                 "Submit audit report + SOP document.",
             ],
+            commands: [
+                {
+                    title: "Generate Strong Ed25519 SSH Key Pair",
+                    code: "ssh-keygen -t ed25519 -C \"intern@tejaskp.local\"\nchmod 600 ~/.ssh/id_ed25519",
+                    explanation: "-t ed25519 creates a modern, faster, stronger SSH key than legacy RSA. chmod 600 ensures only your user account can read the private key.",
+                },
+                {
+                    title: "Inspect TLS Certificate Expiry & Protocol Version",
+                    code: "openssl s_client -connect tejaskp.in:443 -servername tejaskp.in </dev/null 2>/dev/null | openssl x509 -noout -dates -issuer -subject",
+                    explanation: "Connects over TLS 443 and prints the certificate start date (notBefore), expiry date (notAfter), issuer CA, and domain subject for renewal monitoring.",
+                },
+                {
+                    title: "Scan Git Repository for Leaked Secrets",
+                    code: "git log -p -S \"API_KEY\"\ngrep -rnE \"(AIza|sk-|ghp_|AKIA|password\\s*=)\" src/",
+                    explanation: "Searches Git history and source files for accidental API keys, cloud access keys, GitHub tokens, or hardcoded passwords before pushing code.",
+                },
+                {
+                    title: "Verify .env Files Are Ignored by Git",
+                    code: "git check-ignore -v .env .env.local",
+                    explanation: "Confirms which .gitignore rule protects your secret files. If nothing prints, your .env file is at risk of being committed!",
+                },
+            ],
             deliverables: [
                 "TLS/OpenSSL inspection screenshot & notes",
                 "Secret hygiene checklist & .env.example template",
@@ -1046,6 +1144,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Create a Security Group matrix documenting exact allowed ports/sources.",
                 "Add NAT Gateway / VPC Endpoint plan so private DB never gets public IP.",
                 "Export diagram PNG + IAM JSONs + security justification report.",
+            ],
+            commands: [
+                {
+                    title: "Check Current AWS Caller Identity & CLI Config",
+                    code: "aws sts get-caller-identity\naws configure list",
+                    explanation: "Verifies which IAM user/role your CLI session is acting as and confirms region/profile before inspecting or modifying cloud resources.",
+                },
+                {
+                    title: "Sample Least-Privilege ReadOnly IAM Policy (JSON)",
+                    code: "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\", \"s3:ListBucket\"],\n    \"Resource\": [\"arn:aws:s3:::app-assets\", \"arn:aws:s3:::app-assets/*\"]\n  }]\n}",
+                    explanation: "Grants read-only access ONLY to the specific 'app-assets' bucket instead of dangerous wildcard '*' permissions across the entire AWS account.",
+                },
+                {
+                    title: "Calculate VPC Subnet Range / Hosts (IPv4 CIDR)",
+                    code: "# 10.0.0.0/16 = 65,536 total IPs (VPC)\n# 10.0.1.0/24 = 256 IPs (Public Subnet AZ-a)\n# 10.0.10.0/24 = 256 IPs (Private App Subnet AZ-a)\n# 10.0.20.0/24 = 256 IPs (Isolated DB Subnet AZ-a)",
+                    explanation: "Separating public, app, and database subnets ensures databases never receive direct internet traffic, limiting blast radius if a web server is compromised.",
+                },
             ],
             deliverables: [
                 "Least-privilege IAM JSON policy files",
@@ -1087,6 +1202,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Commit .github/workflows/security.yml enforcing automated checks.",
                 "Submit before/after comparison metrics and workflow screenshot.",
             ],
+            commands: [
+                {
+                    title: "Build & Inspect Docker Image Size",
+                    code: "docker build -t tejaskp-api:hardened .\ndocker images tejaskp-api",
+                    explanation: "Builds your container image from Dockerfile and checks total compressed size so you can compare single-stage vs slim multi-stage builds.",
+                },
+                {
+                    title: "Verify Container Runs as Non-Root User",
+                    code: "docker run --rm tejaskp-api:hardened whoami\ndocker run --rm tejaskp-api:hardened id",
+                    explanation: "Confirms the container process does NOT run as root (uid=0). Running as a dedicated non-root user drastically lowers privilege-escalation risk.",
+                },
+                {
+                    title: "Scan Docker Image for High/Critical CVEs with Trivy",
+                    code: "trivy image --severity HIGH,CRITICAL tejaskp-api:hardened",
+                    explanation: "Audits OS packages and app dependencies inside the image against known CVE databases and reports only actionable HIGH and CRITICAL vulnerabilities.",
+                },
+            ],
             deliverables: [
                 "Hardened multi-stage Dockerfile + .dockerignore",
                 "GitHub Actions security workflow YAML",
@@ -1125,6 +1257,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Draft 4 actionable alert thresholds (metric, window, severity, owner).",
                 "Build a concise 1-page Incident Response checklist.",
                 "Submit repo link and playbook.",
+            ],
+            commands: [
+                {
+                    title: "Format, Validate & Preview Terraform Changes",
+                    code: "terraform init\nterraform fmt -check\nterraform validate\nterraform plan",
+                    explanation: "init downloads providers, fmt -check enforces standard style, validate checks syntax/types, and plan shows what resources WOULD be created without touching live infra.",
+                },
+                {
+                    title: "Detect Repeated Failed SSH Logins in Linux Auth Log",
+                    code: "grep \"Failed password\" /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -nr | head -10",
+                    explanation: "Filters failed login lines, extracts the attacker source IP, counts attempts per IP, and prints the top 10 brute-force sources for immediate firewall blocking.",
+                },
+                {
+                    title: "Monitor HTTP 5xx Error Spikes in Nginx Access Log",
+                    code: "awk '$9 ~ /^5/ {print $1, $7, $9}' /var/log/nginx/access.log | sort | uniq -c | sort -nr | head -10",
+                    explanation: "Checks column 9 (HTTP status code) for 500-level server errors and groups them by IP and URL path to detect outages or DoS probing.",
+                },
             ],
             deliverables: [
                 "Validated Terraform configuration files",
@@ -1171,6 +1320,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Verify dates are Date type, currency is Decimal/Fixed Decimal, and remove blanks.",
                 "Add 4 KPI cards + trend chart + region slicer; compare totals with SQL results.",
             ],
+            commands: [
+                {
+                    title: "SQL: Multi-Table JOIN for Core Business KPIs",
+                    code: "SELECT\n  COUNT(DISTINCT o.order_id) AS total_orders,\n  SUM(o.qty * p.unit_price) AS total_revenue,\n  ROUND(SUM(o.qty * p.unit_price) / COUNT(DISTINCT o.order_id), 2) AS avg_order_value\nFROM orders o\nINNER JOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED';",
+                    explanation: "Joins orders with products using product_id, ignores cancelled/refunded orders, and calculates 3 executive KPIs: Total Orders, Total Revenue, and Average Order Value (AOV).",
+                },
+                {
+                    title: "SQL: Top 10 Customers by Revenue (LEFT JOIN + GROUP BY)",
+                    code: "SELECT\n  c.customer_id,\n  c.customer_name,\n  c.region,\n  SUM(o.qty * p.unit_price) AS lifetime_spend\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nLEFT JOIN products p ON o.product_id = p.product_id\nGROUP BY c.customer_id, c.customer_name, c.region\nORDER BY lifetime_spend DESC\nLIMIT 10;",
+                    explanation: "Groups completed purchases per customer to rank your Top 10 highest-spending customers. LEFT JOIN ensures customers without orders are not accidentally dropped in audits.",
+                },
+                {
+                    title: "SQL: Revenue Segmentation Using CASE WHEN",
+                    code: "SELECT\n  category,\n  SUM(CASE WHEN region = 'West' THEN amount ELSE 0 END) AS west_sales,\n  SUM(CASE WHEN region = 'East' THEN amount ELSE 0 END) AS east_sales,\n  SUM(amount) AS total_sales\nFROM sales\nGROUP BY category\nHAVING SUM(amount) > 10000;",
+                    explanation: "CASE WHEN pivots region sales into side-by-side columns inside SQL itself, and HAVING filters out low-revenue categories AFTER grouping.",
+                },
+            ],
             deliverables: [
                 "queries/day1_kpis.sql with 6+ business KPI queries",
                 "Power BI (.pbix) file with validated KPI page",
@@ -1209,6 +1375,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Build Dim_Date with Year, Quarter, Month Number, Month Name, Weekday columns.",
                 "Switch to Model View, wire 1-to-many single-direction filters from Dims to Fact.",
                 "Sort Month Name by Month Number and verify slicer filtering works across all visuals.",
+            ],
+            commands: [
+                {
+                    title: "Power BI DAX: Create Dedicated Calendar / Date Table",
+                    code: "Dim_Date = ADDCOLUMNS(\n  CALENDAR(DATE(2024, 1, 1), DATE(2026, 12, 31)),\n  \"Year\", YEAR([Date]),\n  \"Quarter\", \"Q\" & FORMAT([Date], \"Q\"),\n  \"MonthNo\", MONTH([Date]),\n  \"MonthName\", FORMAT([Date], \"MMM\")\n)",
+                    explanation: "Creates a continuous daily calendar table required for accurate Power BI Time Intelligence (YTD, MoM, YoY). Remember to sort MonthName by MonthNo so Jan-Dec appear in calendar order.",
+                },
+                {
+                    title: "Power Query M: Trim, Clean & Standardize Text Column",
+                    code: "Table.TransformColumns(Source, {{\"CustomerName\", each Text.Proper(Text.Trim(_)), type text}})",
+                    explanation: "Removes accidental leading/trailing spaces and converts inconsistent names like '  vijay PATEL ' into clean 'Vijay Patel' automatically on every refresh.",
+                },
+                {
+                    title: "SQL: Audit Orphan Foreign Keys Before Modeling",
+                    code: "SELECT COUNT(*) AS missing_customers\nFROM fact_sales f\nLEFT JOIN dim_customer c ON f.customer_id = c.customer_id\nWHERE c.customer_id IS NULL;",
+                    explanation: "Finds sales rows whose customer_id does not exist in Dim_Customer. Zero orphan rows ensures Power BI Star Schema totals never drop silently.",
+                },
             ],
             deliverables: [
                 "Star Schema Power BI (.pbix) model",
@@ -1249,6 +1432,28 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Format currency, percentage, and integer measures consistently.",
                 "Cross-check every DAX KPI against your SQL query results and submit screenshots.",
             ],
+            commands: [
+                {
+                    title: "Power BI DAX: Row-Level Total Revenue (SUMX)",
+                    code: "Total Revenue = SUMX(Fact_Sales, Fact_Sales[Qty] * Fact_Sales[UnitPrice])",
+                    explanation: "Iterates row-by-row multiplying Qty x UnitPrice and then sums all results. More accurate than SUM(Qty) * SUM(UnitPrice), which gives a completely wrong number.",
+                },
+                {
+                    title: "Power BI DAX: Safe Gross Margin % (DIVIDE)",
+                    code: "Gross Margin % = DIVIDE([Total Revenue] - [Total Cost], [Total Revenue], 0)",
+                    explanation: "DIVIDE safely handles divide-by-zero cases by returning 0 instead of Infinity or NaN errors on cards and matrices.",
+                },
+                {
+                    title: "Power BI DAX: Filtered KPI Using CALCULATE",
+                    code: "Online Revenue = CALCULATE([Total Revenue], Dim_Channel[Channel] = \"Online\")\nOnline Share % = DIVIDE([Online Revenue], [Total Revenue], 0)",
+                    explanation: "CALCULATE modifies the active filter context to evaluate Total Revenue strictly for the Online channel, enabling instant share-% comparisons.",
+                },
+                {
+                    title: "SQL: Cross-Check Gross Margin %",
+                    code: "SELECT ROUND(100.0 * SUM(revenue - cost) / NULLIF(SUM(revenue), 0), 2) AS margin_pct\nFROM fact_sales;",
+                    explanation: "NULLIF prevents divide-by-zero in SQL. Compare this exact percentage against your Power BI Gross Margin % card to validate your DAX formula.",
+                },
+            ],
             deliverables: [
                 "Power BI (.pbix) with 10+ organized DAX measures",
                 "SQL validation query file (day3_validation.sql)",
@@ -1287,6 +1492,23 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Build combo chart (Columns = Revenue, Line = YoY Growth %) with clean axis labels.",
                 "Add conditional formatting color rules (green positive, red negative).",
                 "Submit .sql file, .pbix file, and screenshot with written insights.",
+            ],
+            commands: [
+                {
+                    title: "SQL: Top 3 Products per Region (CTE + DENSE_RANK)",
+                    code: "WITH ranked_products AS (\n  SELECT region, product_name, SUM(revenue) AS rev,\n    DENSE_RANK() OVER (PARTITION BY region ORDER BY SUM(revenue) DESC) AS rnk\n  FROM sales GROUP BY region, product_name\n)\nSELECT * FROM ranked_products WHERE rnk <= 3;",
+                    explanation: "PARTITION BY resets the ranking inside each region independently, and the outer query keeps only the Top 3 best-selling products per region.",
+                },
+                {
+                    title: "SQL: Month-over-Month Growth % (LAG Window Function)",
+                    code: "WITH monthly AS (\n  SELECT DATE_TRUNC('month', order_date) AS mth, SUM(revenue) AS rev\n  FROM sales GROUP BY 1\n)\nSELECT mth, rev,\n  LAG(rev) OVER (ORDER BY mth) AS prev_rev,\n  ROUND(100.0 * (rev - LAG(rev) OVER (ORDER BY mth)) / NULLIF(LAG(rev) OVER (ORDER BY mth), 0), 2) AS mom_pct\nFROM monthly;",
+                    explanation: "LAG() pulls the previous month's revenue onto the current row so you can compute exact Month-over-Month percentage growth without complex self-joins.",
+                },
+                {
+                    title: "Power BI DAX: YTD & Year-over-Year Growth %",
+                    code: "Revenue YTD = TOTALYTD([Total Revenue], Dim_Date[Date])\nRevenue LY  = CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(Dim_Date[Date]))\nYoY Growth % = DIVIDE([Total Revenue] - [Revenue LY], [Revenue LY], 0)",
+                    explanation: "TOTALYTD accumulates revenue from Jan 1 up to the selected date. SAMEPERIODLASTYEAR shifts the filter context back 1 year to compute true YoY growth.",
+                },
             ],
             deliverables: [
                 "day4_window_functions.sql with CTEs & window queries",
@@ -1328,6 +1550,18 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Verify every slicer, tooltip, and KPI card matches SQL spot checks.",
                 "Export the Power BI report to PDF and submit .pbix + .sql + PDF.",
             ],
+            commands: [
+                {
+                    title: "SQL: Create Reusable Executive Sales View",
+                    code: "CREATE OR REPLACE VIEW vw_sales_summary AS\nSELECT o.order_date, c.region, p.category, p.product_name,\n  o.qty, (o.qty * p.unit_price) AS revenue, (o.qty * p.unit_cost) AS cost\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED' AND o.qty > 0;",
+                    explanation: "Stores your cleaned, joined reporting table as a reusable SQL view. Power BI connects directly to vw_sales_summary instead of repeating join logic in every chart.",
+                },
+                {
+                    title: "SQL: Customer Lifetime Value (LTV) View",
+                    code: "CREATE OR REPLACE VIEW vw_customer_ltv AS\nSELECT customer_id, COUNT(DISTINCT order_id) AS orders,\n  MIN(order_date) AS first_order, MAX(order_date) AS last_order,\n  SUM(revenue) AS lifetime_value\nFROM vw_sales_summary GROUP BY customer_id;",
+                    explanation: "Summarizes every customer's order frequency, tenure dates, and cumulative spend so Page 2 can highlight VIPs and inactive accounts.",
+                },
+            ],
             deliverables: [
                 "3-page Executive Power BI (.pbix) report",
                 "Reusable SQL views script (.sql)",
@@ -1367,6 +1601,18 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Apply diverging/sequential color scale so high retention pops visually.",
                 "Submit SQL script, Power BI report, and 3 retention recommendations.",
             ],
+            commands: [
+                {
+                    title: "SQL: Customer Cohort Retention Matrix Query",
+                    code: "WITH first_buy AS (\n  SELECT customer_id, DATE_TRUNC('month', MIN(order_date)) AS cohort_mth\n  FROM orders GROUP BY customer_id\n),\nactivity AS (\n  SELECT o.customer_id, f.cohort_mth,\n    DATE_TRUNC('month', o.order_date) AS order_mth\n  FROM orders o JOIN first_buy f ON o.customer_id = f.customer_id\n)\nSELECT cohort_mth, order_mth, COUNT(DISTINCT customer_id) AS active_users\nFROM activity GROUP BY 1, 2 ORDER BY 1, 2;",
+                    explanation: "Assigns every customer to the month they first bought (cohort_mth), then counts how many returned in subsequent months to power your Power BI Retention Heatmap.",
+                },
+                {
+                    title: "SQL: Identify Churned / Inactive Customers (90+ Days)",
+                    code: "SELECT customer_id, MAX(order_date) AS last_order,\n  CURRENT_DATE - MAX(order_date) AS days_inactive\nFROM orders GROUP BY customer_id\nHAVING CURRENT_DATE - MAX(order_date) >= 90\nORDER BY days_inactive DESC;",
+                    explanation: "Flags customers who have not placed an order for 90 or more days so marketing can target them with win-back campaigns.",
+                },
+            ],
             deliverables: [
                 "day6_cohort_retention.sql script",
                 "Power BI Cohort Heatmap + Churn list page",
@@ -1405,6 +1651,18 @@ export const DEFAULT_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[]> 
                 "Open Optimize -> Performance Analyzer and record load time per visual.",
                 "Remove unused columns/tables and fix slow visuals or heavy slicers.",
                 "Publish final case study README + .pbix + .sql portfolio folder.",
+            ],
+            commands: [
+                {
+                    title: "Power BI DAX: Dynamic Row-Level Security (RLS) Filter",
+                    code: "[ManagerEmail] = USERPRINCIPALNAME()",
+                    explanation: "Applied under Modeling -> Manage Roles on your Manager mapping table. Automatically filters the entire dashboard so each manager only sees their own region's rows.",
+                },
+                {
+                    title: "SQL: Add Indexes on Frequently Joined & Filtered Columns",
+                    code: "CREATE INDEX idx_orders_date ON orders(order_date);\nCREATE INDEX idx_orders_customer ON orders(customer_id);\nEXPLAIN ANALYZE SELECT * FROM orders WHERE order_date >= '2026-01-01';",
+                    explanation: "B-Tree indexes speed up SQL filtering and joins dramatically. EXPLAIN ANALYZE verifies PostgreSQL switched from a slow Seq Scan to a fast Index Scan.",
+                },
             ],
             deliverables: [
                 "RLS-configured Power BI (.pbix) with test proof",
@@ -1650,6 +1908,23 @@ export const FOUNDATION_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[
                 "Write health_check.sh printing date, disk space, and memory usage.",
                 "Submit script + 20-command cheat sheet.",
             ],
+            commands: [
+                {
+                    title: "Essential Linux Navigation & Log Filtering",
+                    code: "pwd && ls -la\ngrep -i \"ERROR\" app.log | tail -n 20",
+                    explanation: "pwd prints current directory, ls -la shows hidden files + permissions. grep -i finds ERROR lines (case-insensitive) and tail -n 20 displays the latest 20 matches.",
+                },
+                {
+                    title: "Set Safe File Permissions (chmod)",
+                    code: "chmod 600 secret.key\nchmod 755 health_check.sh",
+                    explanation: "600 = owner read/write only (safe for keys). 755 = owner full control, others read/execute (standard for scripts).",
+                },
+                {
+                    title: "Basic Network & HTTP Header Check",
+                    code: "ping -c 4 tejaskp.in\ncurl -I https://tejaskp.in",
+                    explanation: "ping tests reachability and latency (4 packets). curl -I fetches HTTP status code (200 OK) and server security headers.",
+                },
+            ],
             deliverables: [
                 "Working health_check.sh script",
                 "20-command Linux & Networking cheat sheet",
@@ -1690,6 +1965,18 @@ export const FOUNDATION_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[
                 "Double-check totals with SELECT SUM(amount) FROM sales.",
                 "Submit sql_basics.sql and screenshots.",
             ],
+            commands: [
+                {
+                    title: "SQL: Basic Filtering & Sorting",
+                    code: "SELECT order_date, customer_name, category, amount\nFROM sales\nWHERE status = 'COMPLETED' AND amount >= 500\nORDER BY amount DESC\nLIMIT 20;",
+                    explanation: "Filters only completed sales of 500 or more, sorts highest amount first, and returns the top 20 records.",
+                },
+                {
+                    title: "SQL: Group By Category & Revenue Summary",
+                    code: "SELECT category, COUNT(*) AS orders, SUM(amount) AS total_revenue, AVG(amount) AS avg_sale\nFROM sales\nGROUP BY category\nHAVING SUM(amount) > 5000\nORDER BY total_revenue DESC;",
+                    explanation: "Calculates order count, total revenue, and average sale per category, showing only categories crossing 5,000 in revenue.",
+                },
+            ],
             deliverables: [
                 "Commented sql_basics.sql with 10 queries",
                 "Result screenshots for key KPI queries",
@@ -1727,6 +2014,13 @@ export const FOUNDATION_DOMAIN_CURRICULUM: Record<DomainKey, RoadmapDayTemplate[
                 "Insert KPI Cards, Bar Chart, Donut Chart, and Date/Region Slicer.",
                 "Apply consistent colors and readable titles on every visual.",
                 "Save .pbix and export PDF screenshot to submit.",
+            ],
+            commands: [
+                {
+                    title: "Power BI DAX: Basic KPI Measures",
+                    code: "Total Revenue = SUM(Sales[Amount])\nTotal Orders = DISTINCTCOUNT(Sales[OrderID])\nAvg Order Value = DIVIDE([Total Revenue], [Total Orders], 0)",
+                    explanation: "Creates 3 reusable measures instead of dragging raw columns directly into cards. DIVIDE protects against divide-by-zero errors when filters return zero orders.",
+                },
             ],
             deliverables: [
                 "Power BI (.pbix) first interactive report",

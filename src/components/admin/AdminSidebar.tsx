@@ -99,6 +99,8 @@ const menuItems: MenuItem[] = [
 interface AdminSidebarProps {
     isDesktopOpen?: boolean;
     toggleDesktop?: () => void;
+    isMobileOpen?: boolean;
+    setIsMobileOpen?: (open: boolean) => void;
     width?: number;
     setWidth?: (w: number) => void;
 }
@@ -106,6 +108,8 @@ interface AdminSidebarProps {
 export default function AdminSidebar({
     isDesktopOpen = true,
     toggleDesktop,
+    isMobileOpen: controlledMobileOpen,
+    setIsMobileOpen: controlledSetMobileOpen,
     width = 260,
     setWidth
 }: AdminSidebarProps) {
@@ -119,7 +123,9 @@ export default function AdminSidebar({
         }
         return "Users";
     });
-    const [isMobileOpen, setIsMobileOpen] = useState(false);
+    const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+    const isMobileOpen = controlledMobileOpen !== undefined ? controlledMobileOpen : internalMobileOpen;
+    const setIsMobileOpen = controlledSetMobileOpen || setInternalMobileOpen;
     const [isResizing, setIsResizing] = useState(false);
     const [userRole, setUserRole] = useState<string>("ADMIN");
     const [userName, setUserName] = useState<string>("Admin User");
@@ -222,9 +228,9 @@ export default function AdminSidebar({
 
             {/* Sidebar Container */}
             <aside
-                style={{ width: isDesktopOpen ? `${width}px` : '0px' }}
-                className={`fixed left-0 top-0 h-screen z-50 flex flex-col bg-slate-900 border-r border-slate-800 text-slate-300 transition-all duration-150 ease-out select-none
-                    ${isMobileOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full'}
+                style={{ ["--sidebar-desktop-w" as string]: isDesktopOpen ? `${width}px` : "0px" }}
+                className={`fixed left-0 top-0 h-[100dvh] z-50 flex flex-col bg-slate-900 border-r border-slate-800 text-slate-300 transition-transform duration-200 ease-out select-none w-72 max-w-[85vw] md:w-[var(--sidebar-desktop-w)]
+                    ${isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
                     ${isDesktopOpen ? 'md:translate-x-0 md:opacity-100' : 'md:-translate-x-full md:opacity-0 md:overflow-hidden'}
                 `}
             >

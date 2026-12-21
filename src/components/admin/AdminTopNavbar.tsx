@@ -111,6 +111,11 @@ export default function AdminTopNavbar({ toggleSidebar, isSidebarOpen }: AdminTo
                         <Menu className="w-5 h-5" />
                     </button>
 
+                    {/* Mobile Active Page Label */}
+                    <span className="sm:hidden text-sm font-bold text-slate-900 truncate max-w-[150px] capitalize">
+                        {breadcrumbs[breadcrumbs.length - 1]?.label || "Portal"}
+                    </span>
+
                     {/* Breadcrumbs */}
                     <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 truncate">
                         <Link href="/dashboard/admin" className="hover:text-amber-600 transition-colors font-medium">
@@ -173,7 +178,7 @@ export default function AdminTopNavbar({ toggleSidebar, isSidebarOpen }: AdminTo
 
                         {/* Notifications Dropdown */}
                         {showNotifications && (
-                            <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                            <div className="fixed sm:absolute right-4 sm:right-0 left-4 sm:left-auto top-14 sm:top-auto sm:mt-2 w-auto sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
                                 <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                     <span className="text-xs font-semibold text-slate-800">Notifications</span>
                                     <span className="text-[10px] bg-amber-50 text-amber-700 font-semibold px-2 py-0.5 rounded-full border border-amber-200">

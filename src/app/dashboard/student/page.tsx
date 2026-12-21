@@ -176,16 +176,16 @@ export default function StudentDashboard() {
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
                     
                     {/* Brand / Title */}
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-xs">
-                            <GraduationCap className="w-6 h-6 text-slate-950" />
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-xs">
+                            <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-900 tracking-tight text-base sm:text-lg">
+                                <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-lg truncate">
                                     TEJASKP AI SOFTWARE
                                 </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase">
+                                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase shrink-0">
                                     Student Portal
                                 </span>
                             </div>
@@ -229,7 +229,7 @@ export default function StudentDashboard() {
                                             animate={{ opacity: 1, y: 0, scale: 1 }}
                                             exit={{ opacity: 0, y: 8, scale: 0.96 }}
                                             transition={{ duration: 0.15 }}
-                                            className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden text-left"
+                                            className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 w-auto sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden text-left"
                                         >
                                             {/* Popover Header */}
                                             <div className="p-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">

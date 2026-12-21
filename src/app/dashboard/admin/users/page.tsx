@@ -1283,7 +1283,7 @@ export default function UsersPage() {
                         </motion.div>
                     ))}
                     {recentFiveUsers.length === 0 && (
-                        <div className="col-span-5 text-center text-slate-500 py-6 border border-dashed border-slate-200 rounded-lg bg-slate-50 text-xs">
+                        <div className="col-span-full text-center text-slate-500 py-6 border border-dashed border-slate-200 rounded-lg bg-slate-50 text-xs">
                             No recent users found.
                         </div>
                     )}
@@ -1297,14 +1297,14 @@ export default function UsersPage() {
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">Manage all registered users, permissions, documents, and credentials.</p>
                 </div>
-                <div className="flex flex-wrap gap-2.5 items-center">
-                    <div className="relative group">
+                <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
+                    <div className="relative group w-full sm:w-auto">
                         <input
                             type="text"
                             placeholder="Search users..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-white border border-slate-200 text-slate-800 rounded-lg py-2 px-3 pl-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 w-52 sm:w-64 placeholder-slate-400 shadow-xs transition-all"
+                            className="bg-white border border-slate-200 text-slate-800 rounded-lg py-2 px-3 pl-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 w-full sm:w-64 placeholder-slate-400 shadow-xs transition-all"
                         />
                         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
                         {searchQuery && (
