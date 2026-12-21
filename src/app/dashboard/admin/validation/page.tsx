@@ -3,10 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
-    Plus, Trash2, ScanFace, Shield, Search, 
-    UserCheck, AlertOctagon, CheckCircle2, XCircle, X
+    Plus, Trash2, Shield, Search, 
+    UserCheck, CheckCircle2, XCircle, X
 } from "lucide-react";
-import AdminFaceEnrollment from "@/components/admin/AdminFaceEnrollment";
 
 interface AdminUser {
     id: string;
@@ -14,7 +13,6 @@ interface AdminUser {
     mobile: string;
     employeeId: string;
     role: string;
-    isFaceEnrolled: boolean;
     createdAt: string;
 }
 
@@ -22,8 +20,6 @@ export default function AdminValidationPage() {
     const [admins, setAdmins] = useState<AdminUser[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);
-    const [showEnrollModal, setShowEnrollModal] = useState(false);
-    const [selectedAdmin, setSelectedAdmin] = useState<{ id: string, name: string } | null>(null);
     const router = useRouter();
 
     // Role Protection
@@ -76,11 +72,6 @@ export default function AdminValidationPage() {
         }
     };
 
-    const openEnrollment = (admin: AdminUser) => {
-        setSelectedAdmin({ id: admin.id, name: admin.name });
-        setShowEnrollModal(true);
-    };
-
     const roleBadges: Record<string, string> = {
         ADMIN: 'bg-rose-50 text-rose-700 border-rose-200',
         DEVELOPMENT_MANAGER: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -96,7 +87,7 @@ export default function AdminValidationPage() {
                         Administrative Validation
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Configure elevated staff access and enroll facial recognition for attendance check-in.
+                        Configure elevated staff roles and portal access permissions.
                     </p>
                 </div>
 
@@ -118,19 +109,19 @@ export default function AdminValidationPage() {
                 </div>
 
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Face ID Verified</span>
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Admins</span>
                     <div className="text-2xl sm:text-3xl font-black text-emerald-600">
-                        {admins.filter(a => a.isFaceEnrolled).length}
+                        {admins.filter(a => a.role === 'ADMIN').length}
                     </div>
-                    <span className="text-xs text-slate-400 mt-1 block">Biometric models active</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Full administrative privileges</span>
                 </div>
 
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Pending Enrollment</span>
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Team Leads</span>
                     <div className="text-2xl sm:text-3xl font-black text-amber-600">
-                        {admins.filter(a => !a.isFaceEnrolled).length}
+                        {admins.filter(a => a.role === 'TEAM_LEAD').length}
                     </div>
-                    <span className="text-xs text-slate-400 mt-1 block">Requires camera face scan</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Domain-scoped access</span>
                 </div>
             </div>
 
@@ -142,7 +133,7 @@ export default function AdminValidationPage() {
                             <tr>
                                 <th className="py-3 px-4">Staff Member</th>
                                 <th className="py-3 px-4">Role & ID</th>
-                                <th className="py-3 px-4">Biometrics Status</th>
+                                <th className="py-3 px-4">Account Status</th>
                                 <th className="py-3 px-4 text-right">Access Controls</th>
                             </tr>
                         </thead>
@@ -181,31 +172,14 @@ export default function AdminValidationPage() {
                                             <p className="text-[11px] font-mono text-slate-400 mt-0.5">{admin.employeeId || 'ID: Unassigned'}</p>
                                         </td>
                                         <td className="py-3.5 px-4">
-                                            <div className="flex items-center gap-2">
-                                                {admin.isFaceEnrolled ? (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                                        FACE ENROLLED
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        <AlertOctagon className="w-3 h-3 text-rose-500" />
-                                                        NO FACE ID
-                                                    </span>
-                                                )}
-                                            </div>
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                                ACTIVE
+                                            </span>
                                         </td>
 
                                         <td className="py-3.5 px-4 text-right">
                                             <div className="flex items-center justify-end gap-1.5">
-                                                <button
-                                                    onClick={() => openEnrollment(admin)}
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors shadow-2xs"
-                                                >
-                                                    <ScanFace className="w-3.5 h-3.5 text-amber-600" />
-                                                    <span>{admin.isFaceEnrolled ? "Re-scan Face" : "Enroll Face"}</span>
-                                                </button>
-
                                                 <button
                                                     onClick={() => handleRemoveAdmin(admin.id)}
                                                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors border border-transparent hover:border-rose-200"
@@ -329,17 +303,6 @@ export default function AdminValidationPage() {
                     </div>
                 </div>
             )}
-
-            {/* Face Enrollment Modal */}
-            <AdminFaceEnrollment
-                isOpen={showEnrollModal}
-                onClose={() => setShowEnrollModal(false)}
-                onSuccess={() => {
-                    fetchAdmins();
-                }}
-                userId={selectedAdmin?.id || ""}
-                userName={selectedAdmin?.name || "Admin"}
-            />
         </div>
     );
 }

@@ -263,46 +263,6 @@ export default function UsersPage() {
         }
     };
 
-    const handleFaceAction = async (userId: string, action: 'unblock' | 'reset') => {
-        const confirmMsg = action === 'reset'
-            ? "⚠️ DANGER: Are you sure you want to RESET this user's Face ID? They will need to RE-REGISTER their face."
-            : "Are you sure you want to UNBLOCK this user's Face ID? They can check in immediately.";
-
-        if (!confirm(confirmMsg)) return;
-
-        setUploadStatus('uploading');
-        setUploadMsg(action === 'reset' ? "Resetting Face ID..." : "Unblocking Face ID...");
-
-        try {
-            const res = await fetch('/api/admin/users/reset-face', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ userId, action })
-            });
-            const data = await res.json();
-
-            if (data.success) {
-                setUploadStatus('success');
-                setUploadMsg(data.message);
-                if (editingUser && editingUser.id === userId) {
-                    setEditingUser({
-                        ...editingUser,
-                        // Only clear descriptor if reset
-                        faceDescriptor: action === 'reset' ? null : editingUser.faceDescriptor
-                    });
-                }
-                setTimeout(() => setUploadStatus('idle'), 3000);
-            } else {
-                setUploadStatus('error');
-                setUploadMsg(data.error || 'Failed to update Face ID');
-            }
-        } catch (error) {
-            console.error(error);
-            setUploadStatus('error');
-            setUploadMsg("Network error");
-        }
-    };
-
     const handleMarkLate = async (userId: string) => {
         if (!confirm("Are you sure you want to manually mark this student as LATE for today? This will trigger a WhatsApp message if it's their 3rd late.")) return;
 
@@ -842,25 +802,6 @@ export default function UsersPage() {
                                         }`}>
                                             {editingUser.role.replace('_', ' ')}
                                         </span>
-
-                                        <div className="flex gap-2.5 mt-3.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleFaceAction(editingUser.id, 'unblock')}
-                                                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-                                            >
-                                                <Unlock className="w-3.5 h-3.5 text-amber-600" />
-                                                Unblock Face ID
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleFaceAction(editingUser.id, 'reset')}
-                                                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-                                            >
-                                                <RefreshCw className="w-3.5 h-3.5 text-rose-600" />
-                                                Reset Face ID
-                                            </button>
-                                        </div>
                                     </div>
 
                                     {/* Core Details */}

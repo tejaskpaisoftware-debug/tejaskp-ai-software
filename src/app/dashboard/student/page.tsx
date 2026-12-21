@@ -14,7 +14,6 @@ import DraggableAIButton from "@/components/common/DraggableAIButton";
 import ReferralSection from "@/components/student/ReferralSection";
 import MeetingSection from "@/components/common/MeetingSection";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
-import FaceCheckInModal from "@/components/student/FaceCheckInModal";
 import ProfileSection from "@/components/student/ProfileSection";
 import DailyTasksSection from "@/components/student/DailyTasksSection";
 
@@ -54,7 +53,7 @@ export default function StudentDashboard() {
     const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'leaves' | 'documents' | 'submissions' | 'earn' | 'meetings' | 'profile'>('overview');
     const [showCheckInPrompt, setShowCheckInPrompt] = useState(false);
     const [todayRecord, setTodayRecord] = useState<any>(null);
-    const [isCheckingInFromPrompt, setIsCheckingInFromPrompt] = useState(false);
+    const [isCheckingIn, setIsCheckingIn] = useState(false);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
 
@@ -919,33 +918,52 @@ export default function StudentDashboard() {
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-300">
                     <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center relative overflow-hidden">
                         <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-amber-200 shadow-xs">
-                            <Camera className="w-8 h-8 text-amber-600 animate-pulse" />
+                            <Clock className="w-8 h-8 text-amber-600 animate-pulse" />
                         </div>
 
                         <h2 className="text-xl font-bold text-slate-900 mb-1">
                             Daily Check-In Pending
                         </h2>
                         <p className="text-slate-500 text-xs mb-6 leading-relaxed">
-                            Good morning! Please complete your facial biometric verification to record today's attendance.
+                            Good morning! Click below to record today&apos;s attendance check-in.
                         </p>
 
                         <div className="flex flex-col gap-2.5">
                             <button
-                                onClick={() => {
-                                    setShowCheckInPrompt(false);
-                                    setIsCheckingInFromPrompt(true);
+                                disabled={isCheckingIn}
+                                onClick={async () => {
+                                    setIsCheckingIn(true);
+                                    try {
+                                        const res = await fetch('/api/user/attendance', {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                                            body: JSON.stringify({ userId: user?.id })
+                                        });
+                                        if (res.ok) {
+                                            setShowCheckInPrompt(false);
+                                            checkTodayAttendance();
+                                        } else {
+                                            const err = await res.json();
+                                            alert(`Check-in Failed: ${err.message || "Unknown error"}`);
+                                        }
+                                    } catch (e) {
+                                        console.error(e);
+                                        alert("Network error during check-in.");
+                                    } finally {
+                                        setIsCheckingIn(false);
+                                    }
                                 }}
-                                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3.5 rounded-xl shadow-xs transition-all uppercase tracking-wider text-xs flex items-center justify-center gap-2"
+                                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3.5 rounded-xl shadow-xs transition-all uppercase tracking-wider text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                             >
-                                <Camera className="w-4 h-4" />
-                                Verify Face & Check In Now
+                                <CheckCircle2 className="w-4 h-4" />
+                                {isCheckingIn ? "Checking In..." : "Check In Now"}
                             </button>
                             <button
                                 onClick={() => {
                                     setShowCheckInPrompt(false);
                                     sessionStorage.setItem("skipCheckInToday", "true");
                                 }}
-                                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 rounded-xl transition-all text-xs"
+                                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 rounded-xl transition-all text-xs cursor-pointer"
                             >
                                 Remind Me Later
                             </button>
@@ -953,34 +971,6 @@ export default function StudentDashboard() {
                     </div>
                 </div>
             )}
-
-            {/* Face ID Modal Triggered from Prompt */}
-            <FaceCheckInModal
-                isOpen={isCheckingInFromPrompt}
-                onClose={() => setIsCheckingInFromPrompt(false)}
-                onSuccess={async () => {
-                    setIsCheckingInFromPrompt(false);
-                    try {
-                        const res = await fetch('/api/user/attendance', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-                            body: JSON.stringify({ userId: user?.id })
-                        });
-                        if (res.ok) {
-                            alert("Check-in Successful!");
-                            checkTodayAttendance();
-                        } else {
-                            const err = await res.json();
-                            alert(`Check-in Failed: ${err.message || "Unknown error"}`);
-                        }
-                    } catch (e) {
-                        console.error(e);
-                        alert("Network error during check-in.");
-                    }
-                }}
-                userId={user?.id || ""}
-                mode="check-in"
-            />
         </div>
     );
 }
@@ -992,8 +982,6 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
     const [history, setHistory] = useState<any[]>([]);
     const [todayRecord, setTodayRecord] = useState<any>(null);
     const [loading, setLoading] = useState(false);
-    const [showFaceModal, setShowFaceModal] = useState(false);
-    const [checkInMode, setCheckInMode] = useState<'check-in' | 'check-out'>('check-in');
 
     useEffect(() => {
         fetchHistory();
@@ -1019,10 +1007,10 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
             .catch(e => console.error(e));
     };
 
-    const handleFaceSuccess = async () => {
+    const handleAttendanceAction = async (mode: 'check-in' | 'check-out') => {
         setLoading(true);
         try {
-            if (checkInMode === 'check-in') {
+            if (mode === 'check-in') {
                 const res = await fetch('/api/user/attendance', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
@@ -1106,25 +1094,22 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
             {/* Interactive Today's Action Card */}
             <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 text-center shadow-xs max-w-2xl mx-auto">
                 <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full uppercase tracking-wider">
-                    Today's Biometric Status
+                    Today&apos;s Attendance Status
                 </span>
 
                 <div className="my-6">
                     {!todayRecord ? (
                         <div className="space-y-4">
                             <p className="text-sm text-slate-600 max-w-md mx-auto">
-                                You haven't checked in yet today. Click the button below to complete facial recognition check-in.
+                                You haven&apos;t checked in yet today. Click the button below to record your attendance check-in.
                             </p>
                             <button
-                                onClick={() => {
-                                    setCheckInMode('check-in');
-                                    setShowFaceModal(true);
-                                }}
+                                onClick={() => handleAttendanceAction('check-in')}
                                 disabled={loading}
-                                className="px-8 py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm tracking-wider uppercase transition-all shadow-md hover:shadow-lg inline-flex items-center gap-2 cursor-pointer"
+                                className="px-8 py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm tracking-wider uppercase transition-all shadow-md hover:shadow-lg inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
                             >
-                                <Camera className="w-5 h-5" />
-                                <span>Verify Face Check-In</span>
+                                <CheckCircle2 className="w-5 h-5" />
+                                <span>{loading ? "Checking In..." : "Check In Now"}</span>
                             </button>
                         </div>
                     ) : !todayRecord.logoutTime ? (
@@ -1134,14 +1119,11 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
                             </div>
                             <div>
                                 <button
-                                    onClick={() => {
-                                        setCheckInMode('check-out');
-                                        setShowFaceModal(true);
-                                    }}
+                                    onClick={() => handleAttendanceAction('check-out')}
                                     disabled={loading}
-                                    className="px-8 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm tracking-wider uppercase transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+                                    className="px-8 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm tracking-wider uppercase transition-all shadow-md inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
                                 >
-                                    <span>Check Out For The Day</span>
+                                    <span>{loading ? "Checking Out..." : "Check Out For The Day"}</span>
                                 </button>
                             </div>
                         </div>
@@ -1215,14 +1197,6 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
                     </table>
                 </div>
             </div>
-
-            <FaceCheckInModal
-                isOpen={showFaceModal}
-                onClose={() => setShowFaceModal(false)}
-                onSuccess={handleFaceSuccess}
-                userId={userId}
-                mode={checkInMode}
-            />
         </motion.div>
     );
 }

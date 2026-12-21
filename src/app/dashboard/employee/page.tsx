@@ -14,7 +14,6 @@ import ProfileSection from "@/components/employee/ProfileSection";
 import MailboxSection from "@/components/employee/MailboxSection";
 import SplashScreen from "@/components/common/SplashScreen";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
-import FaceCheckInModal from "@/components/student/FaceCheckInModal";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
 import { useRef } from "react";
@@ -379,13 +378,25 @@ export default function EmployeeDashboard() {
 
                             <div className="flex flex-col gap-3">
                                 <button
-                                    onClick={() => {
-                                        setShowCheckInPrompt(false);
-                                        setIsCheckingInFromPrompt(true);
+                                    onClick={async () => {
+                                        try {
+                                            const res = await fetch('/api/user/attendance', {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                                                body: JSON.stringify({ userId: user?.id })
+                                            });
+                                            if (res.ok) {
+                                                setShowCheckInPrompt(false);
+                                                checkTodayAttendance();
+                                            } else {
+                                                const err = await res.json();
+                                                alert(err.message || "Attendance failed");
+                                            }
+                                        } catch (e) { console.error(e); }
                                     }}
-                                    className="w-full bg-[#EAB308] text-black font-black py-4 rounded-xl hover:bg-[#CA8A04] transition-all shadow-[0_10px_20px_rgba(234,179,8,0.2)]"
+                                    className="w-full bg-[#EAB308] text-black font-black py-4 rounded-xl hover:bg-[#CA8A04] transition-all shadow-[0_10px_20px_rgba(234,179,8,0.2)] cursor-pointer"
                                 >
-                                    INITIALIZE FACE ID
+                                    CHECK IN NOW
                                 </button>
                                 <button
                                     onClick={() => {
@@ -400,30 +411,6 @@ export default function EmployeeDashboard() {
                         </div>
                     </div>
                 )}
-
-                <FaceCheckInModal
-                    isOpen={isCheckingInFromPrompt}
-                    onClose={() => setIsCheckingInFromPrompt(false)}
-                    onSuccess={async () => {
-                        setIsCheckingInFromPrompt(false);
-                        // 🛡️ CREATE ACTUAL ATTENDANCE RECORD
-                        try {
-                            const res = await fetch('/api/user/attendance', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-                                body: JSON.stringify({ userId: user?.id })
-                            });
-                            if (res.ok) {
-                                checkTodayAttendance(); // Refresh & Hide Prompt
-                            } else {
-                                const err = await res.json();
-                                alert(err.message || "Attendance failed");
-                            }
-                        } catch (e) { console.error(e); }
-                    }}
-                    userId={user?.id || ""}
-                    mode="check-in"
-                />
             </div>
         </>
     );
@@ -674,46 +661,46 @@ function AttendanceSection({ userId, onRefresh }: { userId: string; onRefresh?: 
         });
     };
 
-    const handleCheckIn = () => {
-        setCheckInMode('check-in');
-        setShowFaceModal(true);
-    };
-
-    const handleFaceSuccess = async () => {
+    const handleCheckIn = async () => {
         setLoading(true);
         try {
-            if (checkInMode === 'check-in') {
-                const res = await fetch('/api/user/attendance', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-                    body: JSON.stringify({ userId })
-                });
-                if (res.ok) {
-                    fetchTodayStatus();
-                    fetchStats(); // Update stats
-                    fetchHistory();
-                    if (onRefresh) onRefresh(); // 🛡️ Sync global state
-                }
+            const res = await fetch('/api/user/attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                body: JSON.stringify({ userId })
+            });
+            if (res.ok) {
+                fetchTodayStatus();
+                fetchStats();
+                fetchHistory();
+                if (onRefresh) onRefresh();
             } else {
-                const res = await fetch('/api/user/attendance', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-                    body: JSON.stringify({ userId })
-                });
-                if (res.ok) {
-                    fetchTodayStatus();
-                    fetchStats(); // Update stats
-                    fetchHistory();
-                    if (onRefresh) onRefresh(); // 🛡️ Sync global state
-                }
+                const err = await res.json();
+                alert(err.message || "Check-in failed");
             }
         } catch (e) { console.error(e); }
         finally { setLoading(false); }
     };
 
     const handleCheckOut = async () => {
-        setCheckInMode('check-out');
-        setShowFaceModal(true);
+        setLoading(true);
+        try {
+            const res = await fetch('/api/user/attendance', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+                body: JSON.stringify({ userId })
+            });
+            if (res.ok) {
+                fetchTodayStatus();
+                fetchStats();
+                fetchHistory();
+                if (onRefresh) onRefresh();
+            } else {
+                const err = await res.json();
+                alert(err.message || "Check-out failed");
+            }
+        } catch (e) { console.error(e); }
+        finally { setLoading(false); }
     };
 
     return (
@@ -887,13 +874,6 @@ function AttendanceSection({ userId, onRefresh }: { userId: string; onRefresh?: 
                     </tbody>
                 </table>
             </div>
-            <FaceCheckInModal
-                isOpen={showFaceModal}
-                onClose={() => setShowFaceModal(false)}
-                onSuccess={handleFaceSuccess}
-                userId={userId}
-                mode={checkInMode}
-            />
         </motion.div>
     );
 }
