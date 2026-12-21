@@ -2,9 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { Phone, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import GoldenWaveBackground from "@/components/login/GoldenWaveBackground";
+
+const DonaldDuckWalker = dynamic(() => import("@/components/login/DonaldDuckWalker"), {
+    ssr: false,
+});
 
 export default function LoginPage() {
     const [mobile, setMobile] = useState("");
@@ -165,6 +170,11 @@ export default function LoginPage() {
                     transition={{ duration: 0.45, delay: 0.1 }}
                     className="relative"
                 >
+                    {/* 3D Donald Duck walking left <-> right on top of the login card */}
+                    <div className="relative z-20 -mb-3 px-4 pointer-events-none">
+                        <DonaldDuckWalker />
+                    </div>
+
                     {/* Subtle warm gold reflection glow under card */}
                     <div className="pointer-events-none absolute -bottom-6 left-8 right-8 h-10 bg-amber-500/20 blur-2xl rounded-full" />
                     <div className="relative bg-[#0c0c0f]/85 backdrop-blur-2xl border border-amber-400/35 rounded-3xl shadow-[0_0_50px_-12px_rgba(245,158,11,0.22),0_25px_70px_-15px_rgba(0,0,0,0.9)] overflow-hidden">
