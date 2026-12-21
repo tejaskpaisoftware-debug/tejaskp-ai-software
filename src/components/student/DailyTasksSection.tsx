@@ -11,7 +11,20 @@ import {
     X,
     Calendar,
     RefreshCw,
+    UploadCloud,
+    BookOpen,
+    AlertCircle,
 } from "lucide-react";
+
+interface FirstDayStarterPdf {
+    id: string;
+    domainKey: string;
+    slot: number;
+    title: string;
+    description?: string | null;
+    fileName: string;
+    fileData: string;
+}
 
 interface TaskAttachment {
     id: string;
@@ -56,9 +69,12 @@ export default function DailyTasksSection({
     onViewAllClick,
 }: DailyTasksSectionProps) {
     const [tasks, setTasks] = useState<AssignedTask[]>([]);
+    const [firstDayPdfs, setFirstDayPdfs] = useState<FirstDayStarterPdf[]>([]);
     const [loading, setLoading] = useState(true);
-    const [filterTab, setFilterTab] = useState<"TODAY" | "ALL" | "DONE">("TODAY");
+    const [filterTab, setFilterTab] = useState<"ACTIVE" | "ALL" | "DONE">("ACTIVE");
     const [updatingId, setUpdatingId] = useState<string | null>(null);
+    const [proofDrafts, setProofDrafts] = useState<Record<string, { fileName: string; fileUrl: string }>>({});
+    const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
     const [previewPdf, setPreviewPdf] = useState<{ fileName: string; fileUrl: string } | null>(null);
 
     const todayStr = new Date().toISOString().split("T")[0];
@@ -74,6 +90,9 @@ export default function DailyTasksSection({
             if (data.success && Array.isArray(data.tasks)) {
                 setTasks(data.tasks);
             }
+            if (data.success && Array.isArray(data.firstDayPdfs)) {
+                setFirstDayPdfs(data.firstDayPdfs);
+            }
         } catch (err) {
             console.error("Error loading intern daily tasks:", err);
         } finally {
@@ -85,46 +104,101 @@ export default function DailyTasksSection({
         fetchMyTasks();
     }, [fetchMyTasks]);
 
-    const isTaskForToday = (task: AssignedTask) => {
-        if (task.deadline === todayStr) return true;
-        if (task.createdAt && task.createdAt.split("T")[0] === todayStr) return true;
-        return false;
-    };
-
-    const todaysTasks = tasks.filter(isTaskForToday);
+    const activeTasks = tasks.filter((t) => t.status !== "DONE");
     const completedTasks = tasks.filter((t) => t.status === "DONE");
 
     const visibleTasks = (() => {
         if (compact) {
-            // In overview: show today's tasks first, otherwise latest pending tasks
-            return todaysTasks.length > 0
-                ? todaysTasks.slice(0, 3)
-                : tasks.filter((t) => t.status !== "DONE").slice(0, 3);
+            return activeTasks.slice(0, 2);
         }
-        if (filterTab === "TODAY") {
-            return todaysTasks.length > 0 ? todaysTasks : tasks.filter((t) => t.status !== "DONE");
-        }
+        if (filterTab === "ACTIVE") return activeTasks;
         if (filterTab === "DONE") return completedTasks;
         return tasks;
     })();
 
-    const handleStatusChange = async (taskId: string, newStatus: "IN_PROGRESS" | "DONE") => {
-        setUpdatingId(taskId);
+    const handleProofFileSelect = (taskId: string, file: File | null) => {
+        if (!file) return;
+        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+        if (!["pdf", "ppt", "pptx"].includes(ext)) {
+            setFeedback({ type: "error", text: "Only PDF (.pdf) or PPT (.ppt, .pptx) files are allowed." });
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            setFeedback({ type: "error", text: "File must be smaller than 10 MB." });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            setProofDrafts((prev) => ({
+                ...prev,
+                [taskId]: {
+                    fileName: file.name,
+                    fileUrl: String(reader.result || ""),
+                },
+            }));
+            setFeedback(null);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleStatusChange = async (task: AssignedTask, newStatus: "IN_PROGRESS" | "DONE") => {
+        const draft = proofDrafts[task.id];
+        const hasExistingProof = (task.attachments || []).some(
+            (a) => a.fileType === "submission_pdf" || a.fileType === "submission_ppt"
+        );
+
+        if (newStatus === "DONE" && !draft && !hasExistingProof) {
+            setFeedback({
+                type: "error",
+                text: "Please upload your completed work (PDF or PPT file) before clicking Mark as Completed.",
+            });
+            return;
+        }
+
+        setUpdatingId(task.id);
+        setFeedback(null);
         try {
             const res = await fetch("/api/user/tasks", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json", ...getAuthHeader() },
                 body: JSON.stringify({
-                    taskId,
+                    taskId: task.id,
                     status: newStatus,
                     updatedBy: "Intern",
+                    ...(newStatus === "DONE" && draft
+                        ? { fileName: draft.fileName, fileUrl: draft.fileUrl }
+                        : {}),
                 }),
             });
-            if (res.ok) {
+            const data = await res.json();
+            if (res.ok && data.success) {
+                if (newStatus === "DONE") {
+                    setProofDrafts((prev) => {
+                        const copy = { ...prev };
+                        delete copy[task.id];
+                        return copy;
+                    });
+                    if (data.nextTaskUnlocked && data.unlockedTaskTitle) {
+                        setFeedback({
+                            type: "success",
+                            text: `Task completed! Next task unlocked: ${data.unlockedTaskTitle}`,
+                        });
+                    } else if (data.trackCompleted) {
+                        setFeedback({
+                            type: "success",
+                            text: "Congratulations! You have completed all levels of your internship track.",
+                        });
+                    } else {
+                        setFeedback({ type: "success", text: "Task marked as completed." });
+                    }
+                }
                 await fetchMyTasks();
+            } else {
+                setFeedback({ type: "error", text: data.error || "Could not update task." });
             }
         } catch (err) {
             console.error("Failed to update status:", err);
+            setFeedback({ type: "error", text: "Network error while updating task." });
         } finally {
             setUpdatingId(null);
         }
@@ -633,17 +707,17 @@ export default function DailyTasksSection({
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
-                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                         <ClipboardList className="w-4 h-4 text-amber-600" />
-                        <span>Today&apos;s Daily Task &amp; Briefs</span>
-                        {todaysTasks.length > 0 && (
+                        <span>My Track Tasks</span>
+                        {activeTasks.length > 0 && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                                {todaysTasks.length} TODAY
+                                {activeTasks.length} ACTIVE
                             </span>
                         )}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Tasks &amp; PDF briefs assigned by Admin for your daily work
+                        Start task, upload your PDF/PPT proof, and mark completed to unlock the next level
                     </p>
                 </div>
 
@@ -667,7 +741,7 @@ export default function DailyTasksSection({
                         </button>
                     ) : (
                         <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[11px] font-semibold">
-                            {(["TODAY", "ALL", "DONE"] as const).map((tab) => (
+                            {(["ACTIVE", "ALL", "DONE"] as const).map((tab) => (
                                 <button
                                     key={tab}
                                     type="button"
@@ -678,8 +752,8 @@ export default function DailyTasksSection({
                                             : "text-slate-500 hover:text-slate-800"
                                     }`}
                                 >
-                                    {tab === "TODAY"
-                                        ? `Today (${todaysTasks.length})`
+                                    {tab === "ACTIVE"
+                                        ? `Active (${activeTasks.length})`
                                         : tab === "DONE"
                                         ? `Done (${completedTasks.length})`
                                         : `All (${tasks.length})`}
@@ -689,6 +763,76 @@ export default function DailyTasksSection({
                     )}
                 </div>
             </div>
+
+            {/* Feedback Banner */}
+            {feedback && (
+                <div
+                    className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                        feedback.type === "success"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : "bg-rose-50 border-rose-200 text-rose-700"
+                    }`}
+                >
+                    {feedback.type === "success" ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{feedback.text}</span>
+                </div>
+            )}
+
+            {/* First Day Starter PDFs uploaded by Admin for this domain */}
+            {firstDayPdfs.length > 0 && (
+                <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900 uppercase tracking-wider">
+                        <BookOpen className="w-4 h-4 text-amber-600" />
+                        <span>First Day Starter PDFs ({firstDayPdfs.length})</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {firstDayPdfs.map((pdf) => (
+                            <div
+                                key={pdf.id}
+                                className="bg-white border border-amber-200/90 rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                                        <FileText className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-bold text-slate-900 truncate">{pdf.title}</p>
+                                        <p className="text-[10px] text-slate-500 truncate">{pdf.fileName}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPreviewPdf({ fileName: pdf.fileName, fileUrl: pdf.fileData })}
+                                        className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                        <Eye className="w-3 h-3" />
+                                        View
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleDownloadPdf({
+                                                id: pdf.id,
+                                                fileName: pdf.fileName,
+                                                fileUrl: pdf.fileData,
+                                            })
+                                        }
+                                        className="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                        <Download className="w-3 h-3" />
+                                        PDF
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Content */}
             {loading ? (
@@ -706,13 +850,17 @@ export default function DailyTasksSection({
             ) : (
                 <div className="space-y-3">
                     {visibleTasks.map((task) => {
-                        const isToday = isTaskForToday(task);
+                        const isActive = task.status !== "DONE";
                         const pdfs = (task.attachments || []).filter((a) => a.fileUrl);
+                        const proofUploaded = (task.attachments || []).some(
+                            (a) => a.fileType === "submission_pdf" || a.fileType === "submission_ppt"
+                        );
+                        const draft = proofDrafts[task.id];
                         return (
                             <div
                                 key={task.id}
                                 className={`p-4 rounded-xl border transition-all ${
-                                    isToday && task.status !== "DONE"
+                                    isActive
                                         ? "bg-amber-50/35 border-amber-300/80 shadow-2xs"
                                         : "bg-slate-50/60 border-slate-200/90"
                                 }`}
@@ -720,9 +868,9 @@ export default function DailyTasksSection({
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div className="space-y-1 min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                            {isToday && (
+                                            {isActive && (
                                                 <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500 text-slate-950 uppercase tracking-wider">
-                                                    Today&apos;s Task
+                                                    Current Task
                                                 </span>
                                             )}
                                             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 uppercase">
@@ -774,7 +922,11 @@ export default function DailyTasksSection({
                                                             {att.fileName}
                                                         </p>
                                                         <p className="text-[10px] text-slate-400">
-                                                            Admin Task PDF Document
+                                                            {att.fileType === "submission_pdf" || att.fileType === "submission_ppt"
+                                                                ? "Your Uploaded Proof Submission"
+                                                                : att.fileType === "first_day_pdf"
+                                                                ? "First Day Starter PDF"
+                                                                : "Admin Task PDF Document"}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -807,23 +959,48 @@ export default function DailyTasksSection({
                                     </div>
                                 )}
 
+                                {/* Upload PPT / PDF Proof Box (required to unlock next level) */}
+                                {task.status !== "DONE" && (
+                                    <div className="mt-3 pt-3 border-t border-slate-200/70">
+                                        <label className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-2 border-dashed border-amber-300/90 bg-white hover:bg-amber-50/40 rounded-xl px-3.5 py-2.5 cursor-pointer transition-colors">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                                className="hidden"
+                                                onChange={(e) => handleProofFileSelect(task.id, e.target.files?.[0] || null)}
+                                            />
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
+                                                <span className="text-xs font-semibold text-slate-700 truncate">
+                                                    {draft
+                                                        ? `Ready to submit: ${draft.fileName}`
+                                                        : proofUploaded
+                                                        ? "Proof already uploaded (click to add another PDF/PPT)"
+                                                        : "Upload completed work (PDF or PPT) to unlock next task"}
+                                                </span>
+                                            </div>
+                                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 shrink-0 self-start sm:self-auto">
+                                                Choose PDF / PPT
+                                            </span>
+                                        </label>
+                                    </div>
+                                )}
+
                                 {/* Bottom Meta & Intern Status Actions */}
                                 <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                     <div className="flex items-center gap-3 text-slate-500 font-medium">
                                         <span className="inline-flex items-center gap-1">
                                             <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                                            Due: {task.deadline || todayStr}
+                                            Assigned: {task.deadline || todayStr}
                                         </span>
-                                        {pdfs.length === 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDownloadBriefPdf(task)}
-                                                className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-800 font-bold hover:underline cursor-pointer"
-                                            >
-                                                <Download className="w-3 h-3" />
-                                                <span>Download Brief PDF</span>
-                                            </button>
-                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDownloadBriefPdf(task)}
+                                            className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-800 font-bold hover:underline cursor-pointer"
+                                        >
+                                            <Download className="w-3 h-3" />
+                                            <span>Download Brief PDF</span>
+                                        </button>
                                     </div>
 
                                     <div className="flex items-center gap-2">
@@ -831,22 +1008,27 @@ export default function DailyTasksSection({
                                             <button
                                                 type="button"
                                                 disabled={updatingId === task.id}
-                                                onClick={() => handleStatusChange(task.id, "IN_PROGRESS")}
+                                                onClick={() => handleStatusChange(task, "IN_PROGRESS")}
                                                 className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold transition-colors cursor-pointer disabled:opacity-50"
                                             >
-                                                {updatingId === task.id ? "Updating..." : "Start Task"}
+                                                {updatingId === task.id ? "Starting..." : "Start Task"}
                                             </button>
                                         )}
                                         {task.status !== "DONE" ? (
                                             <button
                                                 type="button"
                                                 disabled={updatingId === task.id}
-                                                onClick={() => handleStatusChange(task.id, "DONE")}
-                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                                onClick={() => handleStatusChange(task, "DONE")}
+                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                                                    draft || proofUploaded
+                                                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                                                        : "bg-slate-200 text-slate-600 hover:bg-slate-300"
+                                                }`}
+                                                title={draft || proofUploaded ? "Complete & unlock next task" : "Upload PDF or PPT proof first"}
                                             >
                                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                                 <span>
-                                                    {updatingId === task.id ? "Saving..." : "Mark Complete"}
+                                                    {updatingId === task.id ? "Submitting..." : "Mark as Completed"}
                                                 </span>
                                             </button>
                                         ) : (

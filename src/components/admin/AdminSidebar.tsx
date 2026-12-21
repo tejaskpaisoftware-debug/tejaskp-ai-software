@@ -11,6 +11,7 @@ import {
     Clock,
     CalendarOff,
     CheckSquare,
+    BookOpen,
     ShieldCheck,
     FolderArchive,
     FileText,
@@ -64,6 +65,7 @@ const menuItems: MenuItem[] = [
             { name: "Attendance", href: "/dashboard/admin/attendance", icon: Clock },
             { name: "Leaves", href: "/dashboard/admin/leaves", icon: CalendarOff },
             { name: "Tasks", href: "/dashboard/admin/tasks", icon: CheckSquare },
+            { name: "First Day", href: "/dashboard/admin/first-day", icon: BookOpen },
             { name: "Admin Validation", href: "/dashboard/admin/validation", icon: ShieldCheck },
         ]
     },
