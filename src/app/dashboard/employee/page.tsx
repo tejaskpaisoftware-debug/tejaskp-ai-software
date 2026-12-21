@@ -5,7 +5,6 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { X, Home, Calendar, FileText, ClipboardList, MessageCircle, TrendingUp, Gamepad2, Video, Palette } from "lucide-react";
 import StudentSubmissionsPage from "../student/submissions/page";
-import DraggableAIButton from "@/components/common/DraggableAIButton";
 import ReferralSection from "@/components/student/ReferralSection";
 import MeetingSection from "@/components/common/MeetingSection";
 import ThemeSelector from "@/components/common/ThemeSelector";
@@ -344,9 +343,6 @@ export default function EmployeeDashboard() {
                     {activeTab === 'profile' && user && <ProfileSection userId={(user as any).id} />}
                     {activeTab === 'theme' && <ThemeSelector />}
                 </div>
-
-                {/* Draggable AI Button (Overlay) */}
-                <DraggableAIButton />
 
                 {/* Mobile Bottom Navigation Bar */}
                 <div className="fixed bottom-0 left-0 w-full bg-card border-t border-theme p-4 flex justify-between items-center md:hidden z-50 safe-area-bottom">

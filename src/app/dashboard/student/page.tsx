@@ -10,7 +10,6 @@ import {
     PartyPopper, Phone, Mail, Camera, ArrowRight, ArrowUpRight, Lock, CheckCircle, Flame
 } from "lucide-react";
 import StudentSubmissionsPage from "./submissions/page";
-import DraggableAIButton from "@/components/common/DraggableAIButton";
 import ReferralSection from "@/components/student/ReferralSection";
 import MeetingSection from "@/components/common/MeetingSection";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
@@ -909,9 +908,6 @@ export default function StudentDashboard() {
                     <span className="text-[10px]">AI</span>
                 </button>
             </div>
-
-            {/* Draggable AI Button (Overlay) */}
-            <DraggableAIButton />
 
             {/* Check-in Pending Prompt Modal */}
             {showCheckInPrompt && (
