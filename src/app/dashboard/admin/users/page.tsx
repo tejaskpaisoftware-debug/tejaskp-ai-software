@@ -10,7 +10,7 @@ import jsPDF from "jspdf";
 import { toPng, toJpeg } from "html-to-image";
 import UserCard from "./UserCard";
 import AttendanceChartModal from "@/components/admin/AttendanceChartModal";
-import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock } from "lucide-react";
+import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock, KeyRound, Lock, Eye, EyeOff } from "lucide-react";
 
 interface User {
     id: string;
@@ -61,6 +61,8 @@ export default function UsersPage() {
     const [uploadMsg, setUploadMsg] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [newPassword, setNewPassword] = useState('');
+    const [showEditPassword, setShowEditPassword] = useState(false);
     const [approvalUser, setApprovalUser] = useState<User | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -195,15 +197,19 @@ export default function UsersPage() {
         setUploadStatus('uploading');
         setUploadMsg("Updating user...");
 
-        // Parse salary details if it's a string from input
-        let finalBody = { ...editingUser };
-        console.log("Saving User Data:", finalBody);
+        // Avoid sending any existing password hash back; only send password if admin entered a new one
+        const finalBody: Record<string, any> = { ...editingUser };
+        delete finalBody.password;
+        if (newPassword.trim().length > 0) {
+            finalBody.password = newPassword.trim();
+        }
+        console.log("Saving User Data:", { ...finalBody, password: finalBody.password ? "[UPDATED]" : undefined });
 
         try {
             const res = await fetch(`/api/admin/users/${editingUser.id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(editingUser)
+                body: JSON.stringify(finalBody)
             });
             const data = await res.json();
 
@@ -211,6 +217,8 @@ export default function UsersPage() {
                 setUploadStatus('success');
                 setUploadMsg('User updated successfully');
                 setEditingUser(null); // Close modal
+                setNewPassword('');
+                setShowEditPassword(false);
                 fetchUsers();
                 setTimeout(() => setUploadStatus('idle'), 3000);
             } else {
@@ -795,7 +803,7 @@ export default function UsersPage() {
                                     <p className="text-xs text-slate-500">Update account details, role permissions, and records</p>
                                 </div>
                                 <button
-                                    onClick={() => setEditingUser(null)}
+                                    onClick={() => { setEditingUser(null); setNewPassword(''); setShowEditPassword(false); }}
                                     className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors font-bold text-sm cursor-pointer"
                                     title="Close modal"
                                 >
@@ -952,6 +960,69 @@ export default function UsersPage() {
                                                     <option value="BLOCKED">Blocked</option>
                                                     <option value="PENDING">Pending</option>
                                                 </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Portal Login Credentials Section */}
+                                    <div className="p-5 bg-gradient-to-br from-amber-50/80 to-amber-100/40 border border-amber-200 rounded-2xl space-y-4">
+                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2 border-b border-amber-200/60">
+                                            <div className="flex items-center gap-2 text-xs font-bold text-amber-900 uppercase tracking-wider">
+                                                <KeyRound className="w-4 h-4 text-amber-600" />
+                                                Portal Login Credentials ({editingUser.role === "STUDENT" ? "Student Portal" : `${editingUser.role.replace('_', ' ')} Portal`})
+                                            </div>
+                                            <span className="text-[11px] text-amber-700 font-medium">User will log in at <code className="bg-amber-100/80 px-1.5 py-0.5 rounded font-mono text-amber-900">/login</code></span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            {/* Portal Username */}
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 block flex items-center justify-between gap-2">
+                                                    <span className="flex items-center gap-1.5">
+                                                        <ShieldCheck className="w-3.5 h-3.5 text-amber-600" /> Username / Login ID
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500 font-normal lowercase">(optional: defaults to mobile)</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={editingUser.employeeId || ''}
+                                                    onChange={(e) => setEditingUser({ ...editingUser, employeeId: e.target.value })}
+                                                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 text-sm focus:outline-none focus:border-amber-500 transition-colors shadow-sm"
+                                                    placeholder={editingUser.mobile ? `e.g. ${editingUser.mobile}` : "e.g. aryan_ai or 98250XXXXX"}
+                                                />
+                                                <p className="text-[11px] text-slate-500 mt-1.5">
+                                                    Custom portal username. The user can log in with this ID or their mobile number.
+                                                </p>
+                                            </div>
+
+                                            {/* Portal Password */}
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 block flex items-center justify-between gap-2">
+                                                    <span className="flex items-center gap-1.5">
+                                                        <Lock className="w-3.5 h-3.5 text-amber-600" /> Set Portal Password
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-500 font-normal lowercase">(leave blank to keep)</span>
+                                                </label>
+                                                <div className="relative">
+                                                    <input
+                                                        type={showEditPassword ? "text" : "password"}
+                                                        value={newPassword}
+                                                        onChange={(e) => setNewPassword(e.target.value)}
+                                                        autoComplete="new-password"
+                                                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 pr-11 text-slate-900 text-sm focus:outline-none focus:border-amber-500 transition-colors shadow-sm"
+                                                        placeholder="Enter new password (optional)"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowEditPassword(!showEditPassword)}
+                                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none p-1 cursor-pointer"
+                                                    >
+                                                        {showEditPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                    </button>
+                                                </div>
+                                                <p className="text-[11px] text-slate-500 mt-1.5">
+                                                    Enter a new password only if you want to reset this user&apos;s login password.
+                                                </p>
                                             </div>
                                         </div>
                                     </div>
@@ -1152,7 +1223,7 @@ export default function UsersPage() {
                             <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3 bg-white rounded-b-2xl shrink-0 shadow-xs">
                                 <button
                                     type="button"
-                                    onClick={() => setEditingUser(null)}
+                                    onClick={() => { setEditingUser(null); setNewPassword(''); setShowEditPassword(false); }}
                                     className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-100 text-xs tracking-wider uppercase transition-all shadow-2xs cursor-pointer"
                                 >
                                     Cancel
@@ -1369,7 +1440,7 @@ export default function UsersPage() {
                                                 <UserCard
                                                     key={user.id}
                                                     user={user}
-                                                    onEdit={setEditingUser}
+                                                    onEdit={(u) => { setEditingUser(u); setNewPassword(''); setShowEditPassword(false); }}
                                                     onStatusUpdate={handleUpdateStatus}
                                                     onDelete={handleDelete}
                                                     onSalarySlip={openSalarySlipModal}

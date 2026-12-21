@@ -1,14 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { adminTransporter, ADMIN_SENDER_IDENTITY } from "@/lib/admin-mailer";
 import {
-    DEFAULT_DOMAIN_CURRICULUM,
+    CurriculumTrack,
     DomainKey,
     RoadmapDayTemplate,
     calculateWorkingDayNumber,
+    getCurriculumForTrack,
     getDomainLabel,
     getISTDateString,
+    getTrackLabel,
     isWeekendDateStr,
     matchDomainKey,
+    resolveCurriculumTrack,
 } from "@/lib/daily-task-curriculum";
 
 let tableInitialized = false;
@@ -35,39 +38,45 @@ export async function ensureRoadmapTableExists() {
     tableInitialized = true;
 }
 
-export async function getDomainRoadmap(domainKey: DomainKey): Promise<RoadmapDayTemplate[]> {
+export async function getDomainRoadmap(
+    domainKey: DomainKey,
+    track: CurriculumTrack = "INTERMEDIATE"
+): Promise<RoadmapDayTemplate[]> {
     await ensureRoadmapTableExists();
-    const defaults = DEFAULT_DOMAIN_CURRICULUM[domainKey] || [];
+    const defaults = getCurriculumForTrack(domainKey, track);
     const mergedMap = new Map<number, RoadmapDayTemplate>();
 
     for (const item of defaults) {
         mergedMap.set(item.dayNumber, { ...item });
     }
 
-    try {
-        // @ts-ignore
-        const rows: any[] = await prisma.$queryRaw`
-            SELECT "domainKey", "dayNumber", "title", "priority", "estimatedHours", "description", "pdfName", "pdfData"
-            FROM "daily_task_templates"
-            WHERE "domainKey" = ${domainKey}
-            ORDER BY "dayNumber" ASC
-        `;
+    if (track === "INTERMEDIATE") {
+        try {
+            // @ts-ignore
+            const rows: any[] = await prisma.$queryRaw`
+                SELECT "domainKey", "dayNumber", "title", "priority", "estimatedHours", "description", "pdfName", "pdfData"
+                FROM "daily_task_templates"
+                WHERE "domainKey" = ${domainKey}
+                ORDER BY "dayNumber" ASC
+            `;
 
-        for (const row of rows) {
-            const dayNum = Number(row.dayNumber);
-            mergedMap.set(dayNum, {
-                domainKey,
-                dayNumber: dayNum,
-                title: row.title,
-                priority: (row.priority as "HIGH" | "MEDIUM" | "LOW") || "MEDIUM",
-                estimatedHours: row.estimatedHours || "6 Hours (10:30 AM – 4:30 PM)",
-                description: row.description,
-                pdfName: row.pdfName || null,
-                pdfData: row.pdfData || null,
-            });
+            for (const row of rows) {
+                const dayNum = Number(row.dayNumber);
+                mergedMap.set(dayNum, {
+                    domainKey,
+                    track,
+                    dayNumber: dayNum,
+                    title: row.title,
+                    priority: (row.priority as "HIGH" | "MEDIUM" | "LOW") || "MEDIUM",
+                    estimatedHours: row.estimatedHours || "6 Hours (10:30 AM - 4:30 PM)",
+                    description: row.description,
+                    pdfName: row.pdfName || null,
+                    pdfData: row.pdfData || null,
+                });
+            }
+        } catch (e) {
+            console.warn("Failed to read roadmap overrides:", e);
         }
-    } catch (e) {
-        console.warn("Failed to read roadmap overrides:", e);
     }
 
     return Array.from(mergedMap.values()).sort((a, b) => a.dayNumber - b.dayNumber);
@@ -261,7 +270,9 @@ export async function assignTodayAutoTaskForUser(
 
     const domainKey = matchDomainKey(user.department, user.course);
     const domainLabel = getDomainLabel(domainKey);
-    const roadmap = await getDomainRoadmap(domainKey);
+    const track = resolveCurriculumTrack(startDateStr);
+    const trackLabel = getTrackLabel(track);
+    const roadmap = await getDomainRoadmap(domainKey, track);
 
     if (roadmap.length === 0) {
         return { userId: user.id, name: user.name || "Intern", assigned: false, reason: "Empty domain roadmap" };
@@ -279,7 +290,7 @@ export async function assignTodayAutoTaskForUser(
         data: {
             title: resolvedTitle,
             description: template.description,
-            projectName: `Auto Daily • Day ${dayNumber} • ${domainLabel}`,
+            projectName: `Auto Daily - Day ${dayNumber} - ${domainLabel} (${track === "FOUNDATION" ? "Basic" : "Intermediate"})`,
             priority: template.priority || "MEDIUM",
             deadline: todayStr,
             assignedToId: user.id,
@@ -295,7 +306,7 @@ export async function assignTodayAutoTaskForUser(
                 : undefined,
             history: {
                 create: {
-                    change: `Auto-assigned Day ${dayNumber} (${domainLabel}) daily task`,
+                    change: `Auto-assigned Day ${dayNumber} (${domainLabel} - ${trackLabel}) daily task`,
                     updatedBy: "System Auto-Scheduler",
                 },
             },

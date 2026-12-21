@@ -139,33 +139,349 @@ export default function DailyTasksSection({
         document.body.removeChild(link);
     };
 
+    const sanitizePdfText = (input: string): string => {
+        return String(input || "")
+            .replace(/\r\n/g, "\n")
+            .replace(/[\u2013\u2014]/g, "-")
+            .replace(/[\u2018\u2019]/g, "'")
+            .replace(/[\u201C\u201D]/g, '"')
+            .replace(/[\u2022\u00B7]/g, "-")
+            .replace(/[\u2713\u2714\u2611]/g, "[ ]")
+            .replace(/\u00A0/g, " ")
+            // Strip emojis & non-ASCII characters unsupported by jsPDF built-in Helvetica
+            .replace(/[^\x20-\x7E\n]/g, "")
+            .replace(/[ \t]{2,}/g, " ")
+            .trim();
+    };
+
     const handleDownloadBriefPdf = async (task: AssignedTask) => {
         try {
             const jsPDF = (await import("jspdf")).default;
             const doc = new jsPDF({ unit: "mm", format: "a4" });
-            doc.setFillColor(10, 25, 47);
-            doc.rect(0, 0, 210, 28, "F");
-            doc.setTextColor(255, 255, 255);
-            doc.setFontSize(16);
-            doc.text("TEJASKP AI SOFTWARE — DAILY TASK BRIEF", 14, 13);
-            doc.setFontSize(10);
-            doc.setTextColor(251, 191, 36);
-            doc.text(`${task.projectName || "Daily Task"}  •  Due: ${task.deadline || todayStr}`, 14, 21);
+            const pageW = 210;
+            const pageH = 297;
+            const marginX = 14;
+            const contentW = pageW - marginX * 2; // 182mm
+            const bottomLimit = pageH - 18;
 
+            const drawHeader = (isContinuation = false) => {
+                doc.setFillColor(10, 25, 47);
+                doc.rect(0, 0, pageW, isContinuation ? 18 : 30, "F");
+                doc.setFillColor(212, 149, 32);
+                doc.rect(0, isContinuation ? 18 : 30, pageW, 1.5, "F");
+
+                doc.setTextColor(255, 255, 255);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(isContinuation ? 11 : 15);
+                doc.text("TEJASKP AI SOFTWARE", marginX, isContinuation ? 11.5 : 13);
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(isContinuation ? 8 : 9);
+                doc.setTextColor(251, 191, 36);
+                const sub = sanitizePdfText(
+                    isContinuation
+                        ? `${task.title} (continued)`
+                        : "DAILY PRACTICAL TASK BRIEF  |  10:30 AM - 4:30 PM (MON-FRI)"
+                );
+                doc.text(doc.splitTextToSize(sub, 140)[0] || "", marginX, isContinuation ? 15.5 : 20);
+
+                if (!isContinuation) {
+                    // Date badge on top right
+                    doc.setFillColor(251, 191, 36);
+                    doc.roundedRect(pageW - marginX - 38, 8.5, 38, 13, 2, 2, "F");
+                    doc.setTextColor(10, 25, 47);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(6.5);
+                    doc.text("TASK DATE", pageW - marginX - 19, 13, { align: "center" });
+                    doc.setFontSize(9.5);
+                    doc.text(sanitizePdfText(task.deadline || todayStr), pageW - marginX - 19, 18.5, { align: "center" });
+
+                    doc.setTextColor(203, 213, 225);
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.5);
+                    const metaText = sanitizePdfText(task.projectName || "Daily Task");
+                    doc.text(metaText, marginX, 26);
+                }
+            };
+
+            let y = 38;
+            drawHeader(false);
+
+            const ensureSpace = (needed: number) => {
+                if (y + needed > bottomLimit) {
+                    doc.addPage();
+                    drawHeader(true);
+                    y = 26;
+                }
+            };
+
+            // Metadata Info Strip
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(226, 232, 240);
+            doc.roundedRect(marginX, y, contentW, 13, 2, 2, "FD");
+
+            const metaItems = [
+                { label: "EFFORT", value: "6 Hours" },
+                { label: "PRIORITY", value: sanitizePdfText(task.priority || "MEDIUM") },
+                { label: "STATUS", value: sanitizePdfText(task.status || "TODO").replace("_", " ") },
+                { label: "OFFICE TIMING", value: "10:30 AM - 4:30 PM" },
+            ];
+            const colW = contentW / metaItems.length;
+            metaItems.forEach((item, idx) => {
+                const x = marginX + idx * colW + 4;
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(6.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text(item.label, x, y + 4.8);
+                doc.setFontSize(9);
+                doc.setTextColor(15, 23, 42);
+                doc.text(item.value, x, y + 10);
+            });
+            y += 20;
+
+            // Main Title
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
             doc.setTextColor(15, 23, 42);
-            doc.setFontSize(13);
-            const titleLines = doc.splitTextToSize(task.title, 182);
-            doc.text(titleLines, 14, 40);
+            const titleLines = doc.splitTextToSize(sanitizePdfText(task.title), contentW);
+            ensureSpace(titleLines.length * 6.5 + 8);
+            doc.text(titleLines, marginX, y);
+            y += titleLines.length * 6.5 + 2;
 
-            let y = 40 + titleLines.length * 7 + 4;
             doc.setDrawColor(212, 149, 32);
-            doc.line(14, y, 196, y);
-            y += 8;
+            doc.setLineWidth(0.7);
+            doc.line(marginX, y, marginX + contentW, y);
+            doc.setLineWidth(0.2);
+            y += 7;
 
-            doc.setFontSize(10.5);
-            doc.setTextColor(51, 65, 85);
-            const descLines = doc.splitTextToSize(task.description || "Follow full-day shift schedule (10:30 AM – 4:30 PM).", 182);
-            doc.text(descLines, 14, y);
+            // Parse structured sections from description
+            const rawLines = sanitizePdfText(
+                task.description || "Follow full-day shift schedule (10:30 AM - 4:30 PM)."
+            ).split("\n");
+
+            type SectionBlock = {
+                kind: "OBJECTIVE" | "SCHEDULE_HEADER" | "SESSION" | "STEPS" | "DELIVERABLES" | "BODY";
+                heading: string;
+                lines: string[];
+            };
+
+            const blocks: SectionBlock[] = [];
+            let current: SectionBlock | null = null;
+
+            const flush = () => {
+                if (current && (current.heading || current.lines.length > 0)) {
+                    blocks.push(current);
+                }
+                current = null;
+            };
+
+            for (const raw of rawLines) {
+                const line = raw.trim();
+                if (!line) continue;
+
+                if (/^OBJECTIVE:?$/i.test(line)) {
+                    flush();
+                    current = { kind: "OBJECTIVE", heading: "TASK OBJECTIVE & BRIEF", lines: [] };
+                } else if (/^FULL-DAY SCHEDULE/i.test(line)) {
+                    flush();
+                    current = { kind: "SCHEDULE_HEADER", heading: line, lines: [] };
+                    flush();
+                } else if (/^(MORNING SESSION|AFTERNOON BUILD|EVENING WRAP-UP)/i.test(line)) {
+                    flush();
+                    // Strip sub-session time ranges while preserving the main full-day schedule header
+                    const cleanHeading = line.replace(/\s*\(\s*\d{1,2}:\d{2}\s*(AM|PM)\s*-\s*\d{1,2}:\d{2}\s*(AM|PM)\s*\)/gi, "").trim();
+                    current = { kind: "SESSION", heading: cleanHeading, lines: [] };
+                } else if (/^HOW TO COMPLETE/i.test(line)) {
+                    flush();
+                    current = { kind: "STEPS", heading: "HOW TO COMPLETE (STEP-BY-STEP GUIDE)", lines: [] };
+                } else if (/^REQUIRED DELIVERABLES/i.test(line)) {
+                    flush();
+                    current = { kind: "DELIVERABLES", heading: "REQUIRED DELIVERABLES & SUBMISSION CHECKLIST", lines: [] };
+                } else {
+                    if (!current) {
+                        current = { kind: "BODY", heading: "TASK DETAILS", lines: [] };
+                    }
+                    current.lines.push(line);
+                }
+            }
+            flush();
+
+            for (const block of blocks) {
+                if (block.kind === "OBJECTIVE") {
+                    const text = block.lines.join(" ");
+                    const wrapped = doc.splitTextToSize(text, contentW - 10);
+                    const boxH = 10 + wrapped.length * 4.8 + 4;
+                    ensureSpace(boxH + 4);
+
+                    doc.setFillColor(255, 251, 235);
+                    doc.setDrawColor(253, 230, 138);
+                    doc.roundedRect(marginX, y, contentW, boxH, 2, 2, "FD");
+                    doc.setFillColor(212, 149, 32);
+                    doc.rect(marginX, y, 2.2, boxH, "F");
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(146, 64, 14);
+                    doc.text(block.heading, marginX + 6, y + 6);
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(wrapped, marginX + 6, y + 11.5);
+                    y += boxH + 6;
+                } else if (block.kind === "SCHEDULE_HEADER") {
+                    ensureSpace(10);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10);
+                    doc.setTextColor(10, 25, 47);
+                    doc.text(block.heading, marginX, y + 3);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
+                    y += 9;
+                } else if (block.kind === "SESSION") {
+                    const bulletLines: string[][] = block.lines.map((l) =>
+                        doc.splitTextToSize(l.replace(/^[-*]\s*/, ""), contentW - 14)
+                    );
+                    const bodyH = bulletLines.reduce((acc, arr) => acc + arr.length * 4.6 + 1.5, 0);
+                    const headLines = doc.splitTextToSize(block.heading, contentW - 10);
+                    const headerH = headLines.length * 4.5 + 4;
+                    const boxH = headerH + bodyH + 5;
+                    ensureSpace(boxH + 4);
+
+                    const isMorning = /MORNING/i.test(block.heading);
+                    const isAfternoon = /AFTERNOON/i.test(block.heading);
+                    const accent: [number, number, number] = isMorning
+                        ? [37, 99, 235]
+                        : isAfternoon
+                        ? [217, 119, 6]
+                        : [16, 185, 129];
+                    const tint: [number, number, number] = isMorning
+                        ? [239, 246, 255]
+                        : isAfternoon
+                        ? [255, 251, 235]
+                        : [236, 253, 245];
+
+                    doc.setFillColor(255, 255, 255);
+                    doc.setDrawColor(226, 232, 240);
+                    doc.roundedRect(marginX, y, contentW, boxH, 2, 2, "FD");
+
+                    doc.setFillColor(...tint);
+                    doc.roundedRect(marginX, y, contentW, headerH, 2, 2, "F");
+                    doc.setFillColor(...accent);
+                    doc.rect(marginX, y, 2.2, boxH, "F");
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8.8);
+                    doc.setTextColor(15, 23, 42);
+                    doc.text(headLines, marginX + 5.5, y + 5.2);
+
+                    let cy = y + headerH + 4.5;
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(9);
+                    doc.setTextColor(51, 65, 85);
+                    for (const linesArr of bulletLines) {
+                        doc.setFillColor(...accent);
+                        doc.circle(marginX + 6.5, cy - 1.1, 0.9, "F");
+                        doc.text(linesArr, marginX + 10, cy);
+                        cy += linesArr.length * 4.6 + 1.5;
+                    }
+                    y += boxH + 4;
+                } else if (block.kind === "STEPS") {
+                    ensureSpace(14);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10);
+                    doc.setTextColor(10, 25, 47);
+                    doc.text(block.heading, marginX, y + 3);
+                    doc.setDrawColor(212, 149, 32);
+                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
+                    y += 9;
+
+                    block.lines.forEach((stepLine, idx) => {
+                        const match = stepLine.match(/^(\d+)\.\s*(.*)$/);
+                        const stepNum = match ? match[1] : String(idx + 1);
+                        const stepText = match ? match[2] : stepLine;
+                        const wrapped = doc.splitTextToSize(stepText, contentW - 14);
+                        const rowH = Math.max(6.5, wrapped.length * 4.7 + 2.5);
+                        ensureSpace(rowH + 2);
+
+                        doc.setFillColor(10, 25, 47);
+                        doc.circle(marginX + 4, y + 1.4, 3, "F");
+                        doc.setTextColor(255, 255, 255);
+                        doc.setFont("helvetica", "bold");
+                        doc.setFontSize(7.5);
+                        doc.text(stepNum, marginX + 4, y + 2.3, { align: "center" });
+
+                        doc.setTextColor(30, 41, 59);
+                        doc.setFont("helvetica", "normal");
+                        doc.setFontSize(9.2);
+                        doc.text(wrapped, marginX + 10, y + 2.4);
+                        y += rowH + 1.2;
+                    });
+                    y += 4;
+                } else if (block.kind === "DELIVERABLES") {
+                    const itemWrapped = block.lines.map((l) =>
+                        doc.splitTextToSize(l.replace(/^\[[ x]?\]\s*|^[-*]\s*/i, ""), contentW - 14)
+                    );
+                    const totalH = 12 + itemWrapped.reduce((acc, arr) => acc + arr.length * 4.8 + 2.2, 0);
+                    ensureSpace(totalH + 4);
+
+                    doc.setFillColor(248, 250, 252);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.roundedRect(marginX, y, contentW, totalH, 2, 2, "FD");
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(9);
+                    doc.setTextColor(10, 25, 47);
+                    doc.text(block.heading, marginX + 5, y + 6.5);
+
+                    let cy = y + 12.5;
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(9.2);
+                    doc.setTextColor(30, 41, 59);
+                    for (const linesArr of itemWrapped) {
+                        doc.setDrawColor(100, 116, 139);
+                        doc.setFillColor(255, 255, 255);
+                        doc.rect(marginX + 5, cy - 3.1, 3.6, 3.6, "FD");
+                        doc.text(linesArr, marginX + 11, cy);
+                        cy += linesArr.length * 4.8 + 2.2;
+                    }
+                    y += totalH + 6;
+                } else {
+                    ensureSpace(12);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(10, 25, 47);
+                    doc.text(block.heading, marginX, y + 3);
+                    y += 7;
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(9.2);
+                    doc.setTextColor(51, 65, 85);
+                    for (const l of block.lines) {
+                        const wrapped = doc.splitTextToSize(l, contentW);
+                        ensureSpace(wrapped.length * 4.7 + 2);
+                        doc.text(wrapped, marginX, y);
+                        y += wrapped.length * 4.7 + 1.8;
+                    }
+                    y += 4;
+                }
+            }
+
+            // Add branded footer on every page
+            const totalPages = doc.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setDrawColor(226, 232, 240);
+                doc.line(marginX, pageH - 13, marginX + contentW, pageH - 13);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text(
+                    "TejasKP AI Software  |  Office Timing: 10:30 AM - 4:30 PM (Mon-Fri)  |  Makarpura GIDC, Vadodara",
+                    marginX,
+                    pageH - 8.5
+                );
+                doc.text(`Page ${p} of ${totalPages}`, marginX + contentW, pageH - 8.5, { align: "right" });
+            }
 
             const safeName = task.title.replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
             doc.save(`${safeName}_Brief.pdf`);

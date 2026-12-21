@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-server";
+import bcrypt from "bcryptjs";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
     try {
@@ -131,7 +132,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             department, designation, employeeId, photoUrl, reportingManager,
             skills, dob, bloodGroup, currentAddress, permanentAddress, emergencyContact,
             bankName, accountNumber, ifscCode, panNumber, aadharCard,
-            bankState, bankCity, bankArea, bankBranch
+            bankState, bankCity, bankArea, bankBranch, password
         } = body;
 
         // Calculate pending if financial data is provided
@@ -147,6 +148,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         const normalizedEmail = email !== undefined ? (String(email || "").trim() || null) : undefined;
         const normalizedMobile = mobile !== undefined ? String(mobile).trim() : undefined;
         const normalizedEmployeeId = employeeId !== undefined ? (String(employeeId || "").trim() || null) : undefined;
+
+        // Only update password if a new non-empty password is provided
+        const cleanPassword = typeof password === "string" ? password.trim() : "";
+        const hashedPassword = cleanPassword.length > 0 ? await bcrypt.hash(cleanPassword, 10) : undefined;
 
         // Sync course and department for students
         const finalCourse = course || (safeRole === 'STUDENT' || target?.role === 'STUDENT' ? department : undefined);
@@ -191,7 +196,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
                     bankState,
                     bankCity,
                     bankArea,
-                    bankBranch
+                    bankBranch,
+                    ...(hashedPassword ? { password: hashedPassword } : {})
                 }
             });
 
