@@ -1322,30 +1322,33 @@ export default function UsersPage() {
             </header>
 
             {(() => {
-                const STANDARD_DOMAINS = [
+                const allDomainOptions = [
                     "Web Development",
-                    "Cyber Security & Cloud Computing",
                     "Data Analysis",
+                    "Cyber Security",
+                    "Cloud Computing",
                     "AI/ML Python",
                 ];
-                const dynamicDomains = Array.from(
-                    new Set(
-                        users
-                            .map((u) => (u.department || u.course || "").trim())
-                            .filter(Boolean)
-                    )
-                );
-                const allDomainOptions = Array.from(new Set([...STANDARD_DOMAINS, ...dynamicDomains]));
 
                 const matchesDomain = (u: User, dom: string) => {
                     if (dom === "ALL") return true;
                     const text = `${u.department || ""} ${u.course || ""}`.toLowerCase();
-                    const d = dom.toLowerCase();
-                    if (d.includes("cyber")) return text.includes("cyber") || text.includes("cloud") || text.includes("security");
-                    if (d.includes("ai/ml")) return text.includes("ai") || text.includes("ml") || text.includes("python");
-                    if (d.includes("data")) return text.includes("data") || text.includes("analytics") || text.includes("power bi") || text.includes("sql");
-                    if (d.includes("web")) return text.includes("web") || text.includes("mern") || text.includes("full stack") || text.includes("frontend") || text.includes("react");
-                    return text.includes(d);
+                    if (dom === "Cyber Security") {
+                        return text.includes("cyber") || text.includes("security") || text.includes("ethical") || text.includes("vapt");
+                    }
+                    if (dom === "Cloud Computing") {
+                        return text.includes("cloud") || text.includes("cloude") || text.includes("aws") || text.includes("azure") || text.includes("devops");
+                    }
+                    if (dom === "AI/ML Python") {
+                        return text.includes("ai") || text.includes("ml") || text.includes("python") || text.includes("machine learning");
+                    }
+                    if (dom === "Data Analysis") {
+                        return text.includes("data") || text.includes("analytics") || text.includes("analysis") || text.includes("power bi") || text.includes("sql");
+                    }
+                    if (dom === "Web Development") {
+                        return text.includes("web") || text.includes("mern") || text.includes("full stack") || text.includes("fullstack") || text.includes("frontend") || text.includes("react");
+                    }
+                    return text.includes(dom.toLowerCase());
                 };
 
                 const matchesRole = (u: User) => {
