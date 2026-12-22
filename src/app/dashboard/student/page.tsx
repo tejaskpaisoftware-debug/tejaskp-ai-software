@@ -985,12 +985,11 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
     }, [userId]);
 
     const fetchHistory = () => {
-        fetch(`/api/admin/attendance?date=`, { headers: { ...getAuthHeader() } })
+        fetch(`/api/user/attendance?userId=${userId}&type=history`, { headers: { ...getAuthHeader() } })
             .then(res => res.json())
             .then(data => {
                 if (Array.isArray(data)) {
-                    const myData = data.filter((d: any) => d.userId === userId);
-                    setHistory(myData);
+                    setHistory(data);
                 }
             })
             .catch(e => console.error(e));
