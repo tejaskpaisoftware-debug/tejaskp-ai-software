@@ -229,7 +229,14 @@ export default function UserCard({
                                 <div>
                                     <div className="text-slate-400 text-[11px] font-medium mb-0.5">Joined</div>
                                     <div className="text-slate-700 font-mono font-semibold">
-                                        {user.joiningDate ? new Date(user.joiningDate).toLocaleDateString() : new Date(user.createdAt).toLocaleDateString()}
+                                        {(() => {
+                                            const raw = user.joiningDate || user.createdAt;
+                                            if (!raw) return "-";
+                                            const isoMatch = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                                            if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+                                            const d = new Date(raw);
+                                            return isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString("en-GB");
+                                        })()}
                                     </div>
                                 </div>
                                 <div>
