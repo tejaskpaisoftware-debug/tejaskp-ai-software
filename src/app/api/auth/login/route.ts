@@ -101,14 +101,6 @@ export async function POST(request: Request) {
             }
         }
 
-        // Fallback for default Admin: allow either "admin" or "admin123"
-        if (!passwordIsValid && (user.role === 'ADMIN' || user.mobile?.toLowerCase() === 'admin')) {
-            if (inputPass === 'admin' || inputPass === 'admin123') {
-                passwordIsValid = true;
-                needsMigration = true;
-            }
-        }
-
         if (!passwordIsValid) {
             return NextResponse.json(
                 { message: "Invalid credentials" },
