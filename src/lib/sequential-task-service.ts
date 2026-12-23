@@ -398,62 +398,134 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
         {
             level: 1,
             levelLabel: "Level 1: Basic",
-            title: "Level 1: Clean a Dataset & Create Analytical Charts",
+            title: "Level 1: Clean a Dataset & Create Analytical Charts (Practicals 1-5)",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
-                    "Take a raw CSV dataset, clean missing/duplicate/outlier values using Python & Pandas, and create clear charts communicating real patterns.",
+                    "Complete 5 hands-on Python practicals: set up your environment, inspect a raw CSV dataset, clean duplicates/nulls/outliers using Pandas & NumPy, and build 4 clear Matplotlib/Seaborn charts.",
                 steps: [
-                    "Load the dataset in Python/Jupyter using Pandas and inspect shape, dtypes, nulls, and duplicates.",
-                    "Remove duplicates, handle missing values properly, and fix wrong data types.",
-                    "Create at least 4 clear Matplotlib/Seaborn charts (distribution, correlation heatmap, category comparison, trend).",
-                    "Write 4-5 key insights explaining what the charts reveal.",
-                    "Upload a PDF or PPT showing code snippets, charts, and insights to unlock Level 2.",
+                    "Practical 1: Create a virtual environment, install pandas, numpy, matplotlib, seaborn, and inspect dataset shape, dtypes & sample rows.",
+                    "Practical 2: Remove duplicate rows and convert messy date/numeric strings into proper datetime and float types.",
+                    "Practical 3: Audit missing values and fill numeric nulls with median and categorical nulls with mode.",
+                    "Practical 4: Detect and cap extreme outliers using the IQR (Interquartile Range) formula.",
+                    "Practical 5: Generate 4 labeled analytical charts (Histogram, Category Bar, Monthly Trend, Correlation Heatmap) and save PNGs.",
+                    "Compile code snippets, terminal outputs, charts, and 5 key insights into a PDF or PPT and upload to unlock Level 2.",
+                ],
+                commands: [
+                    {
+                        title: "Practical 1: Setup Virtual Env & Load CSV Dataset",
+                        code: "python -m venv venv\n# Windows: venv\\Scripts\\activate  |  Mac/Linux: source venv/bin/activate\npip install pandas numpy matplotlib seaborn scikit-learn\n\nimport pandas as pd\ndf = pd.read_csv('data/raw_sales.csv')\nprint('Shape:', df.shape)\nprint(df.info())\nprint(df.head())",
+                        explanation: "Creates an isolated Python environment, installs core data science packages, loads the CSV into a DataFrame, and prints row/column counts, column data types, and the first 5 rows.",
+                    },
+                    {
+                        title: "Practical 2: Remove Duplicates & Fix Data Types",
+                        code: "before = len(df)\ndf = df.drop_duplicates()\nprint('Duplicates removed:', before - len(df))\n\ndf['order_date'] = pd.to_datetime(df['order_date'], errors='coerce')\ndf['amount'] = pd.to_numeric(df['amount'], errors='coerce')",
+                        explanation: "drop_duplicates() removes exact duplicate records. pd.to_datetime and pd.to_numeric safely convert string dates/prices into real date and numeric columns, turning corrupted text into NaN instead of crashing.",
+                    },
+                    {
+                        title: "Practical 3: Audit & Impute Missing (Null) Values",
+                        code: "print('Missing values per column:\\n', df.isna().sum())\n\nnum_cols = df.select_dtypes(include='number').columns\nfor col in num_cols:\n    df[col] = df[col].fillna(df[col].median())\n\ncat_cols = df.select_dtypes(include='object').columns\nfor col in cat_cols:\n    df[col] = df[col].fillna(df[col].mode()[0])",
+                        explanation: "Counts missing values per column. Numeric columns are filled with the median (resistant to outliers), and text/category columns are filled with the most frequent value (mode).",
+                    },
+                    {
+                        title: "Practical 4: Detect & Cap Outliers Using IQR Method",
+                        code: "Q1 = df['amount'].quantile(0.25)\nQ3 = df['amount'].quantile(0.75)\nIQR = Q3 - Q1\nlower, upper = Q1 - 1.5 * IQR, Q3 + 1.5 * IQR\n\ndf['amount_clean'] = df['amount'].clip(lower=lower, upper=upper)\ndf.to_csv('data/cleaned_sales.csv', index=False)",
+                        explanation: "Computes 25th (Q1) and 75th (Q3) percentiles, flags values outside 1.5 * IQR, and clips extreme spikes cleanly before saving cleaned_sales.csv.",
+                    },
+                    {
+                        title: "Practical 5: Create 4 Analytical Charts (Matplotlib & Seaborn)",
+                        code: "import matplotlib.pyplot as plt\nimport seaborn as sns\n\nsns.set_theme(style='whitegrid')\nfig, axes = plt.subplots(2, 2, figsize=(12, 8))\nsns.histplot(df['amount_clean'], kde=True, ax=axes[0, 0]).set(title='Order Amount Distribution')\ndf.groupby('category')['amount_clean'].sum().plot(kind='bar', ax=axes[0, 1], title='Revenue by Category')\ndf.set_index('order_date').resample('M')['amount_clean'].sum().plot(ax=axes[1, 0], title='Monthly Trend')\nsns.heatmap(df.select_dtypes('number').corr(), annot=True, cmap='coolwarm', ax=axes[1, 1])\nplt.tight_layout()\nplt.savefig('reports/eda_charts.png', dpi=150)",
+                        explanation: "Builds a 2x2 figure containing distribution histogram, category bar comparison, monthly time trend, and numeric correlation heatmap, then exports high-res PNG for your PDF/PPT report.",
+                    },
                 ],
                 deliverables: [
-                    "Cleaned dataset + Jupyter notebook (.ipynb)",
-                    "PDF or PPT with 4+ labeled charts and insights",
+                    "Cleaned dataset (cleaned_sales.csv) + Jupyter notebook (.ipynb)",
+                    "PDF or PPT showing Practicals 1-5 code, 4 labeled charts & insights",
                 ],
             }),
         },
         {
             level: 2,
             levelLabel: "Level 2: Intermediate",
-            title: "Level 2: Train a Machine Learning Model (Regression / Decision Tree)",
+            title: "Level 2: Train ML Model & Evaluate Metrics (Practicals 6-9)",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
-                    "Train your first end-to-end Scikit-Learn model (Linear Regression or Decision Tree) properly splitting train/test sets and evaluating performance.",
+                    "Complete 4 intermediate Scikit-Learn practicals: prevent data leakage with train_test_split, build a ColumnTransformer Pipeline, train Linear Regression & Decision Tree models, and visualize errors.",
                 steps: [
-                    "Select features (X) and target (y), then split cleanly with train_test_split before preprocessing.",
-                    "Build a Scikit-Learn Pipeline with scaling/encoding and train Linear Regression or Decision Tree.",
-                    "Evaluate using proper metrics (RMSE, MAE, R2 for regression; Accuracy, F1, Confusion Matrix for classification).",
-                    "Plot actual vs predicted values (or confusion matrix) and interpret errors.",
-                    "Upload a PDF or PPT with training code, metrics, and charts to unlock Level 3.",
+                    "Practical 6: Separate features (X) and target (y) and perform a reproducible train_test_split.",
+                    "Practical 7: Build a ColumnTransformer + Pipeline scaling numbers and one-hot encoding categories.",
+                    "Practical 8: Train LinearRegression and DecisionTreeRegressor and print MAE, RMSE, and R2 score.",
+                    "Practical 9: Plot Actual vs Predicted scatter chart and residual error distribution.",
+                    "Upload a PDF or PPT with training code, metrics table, and error plots to unlock Level 3.",
+                ],
+                commands: [
+                    {
+                        title: "Practical 6: Reproducible Train / Test Split (No Data Leakage)",
+                        code: "from sklearn.model_selection import train_test_split\n\nX = df.drop(columns=['amount_clean'])\ny = df['amount_clean']\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)",
+                        explanation: "Holds out 20% unseen test data BEFORE any scaling or encoding so test metrics reflect real-world generalization honestly.",
+                    },
+                    {
+                        title: "Practical 7: Preprocessing Pipeline (Scaler + OneHotEncoder)",
+                        code: "from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\nfrom sklearn.pipeline import Pipeline\n\nnum_features = X.select_dtypes(include='number').columns.tolist()\ncat_features = X.select_dtypes(include='object').columns.tolist()\n\npreprocessor = ColumnTransformer([\n    ('num', StandardScaler(), num_features),\n    ('cat', OneHotEncoder(handle_unknown='ignore'), cat_features)\n])",
+                        explanation: "StandardScaler normalizes numeric scales and OneHotEncoder safely turns text categories into binary columns while ignoring unseen categories at inference time.",
+                    },
+                    {
+                        title: "Practical 8: Train Linear Regression & Decision Tree + Evaluate",
+                        code: "from sklearn.linear_model import LinearRegression\nfrom sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_score\n\nfor name, model in [('Linear', LinearRegression()), ('Tree', DecisionTreeRegressor(max_depth=6, random_state=42))]:\n    pipe = Pipeline([('prep', preprocessor), ('model', model)])\n    pipe.fit(X_train, y_train)\n    preds = pipe.predict(X_test)\n    print(name, 'MAE:', round(mean_absolute_error(y_test, preds), 2), 'RMSE:', round(root_mean_squared_error(y_test, preds), 2), 'R2:', round(r2_score(y_test, preds), 3))",
+                        explanation: "Trains both models cleanly inside the same preprocessing pipeline and compares MAE (average error), RMSE (penalizes big errors), and R2 (variance explained).",
+                    },
+                    {
+                        title: "Practical 9: Plot Actual vs Predicted & Residual Errors",
+                        code: "residuals = y_test - preds\nplt.figure(figsize=(6, 4))\nplt.scatter(y_test, preds, alpha=0.6)\nplt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()], 'r--')\nplt.xlabel('Actual Values')\nplt.ylabel('Predicted Values')\nplt.title('Actual vs Predicted')\nplt.savefig('reports/actual_vs_pred.png', dpi=150)",
+                        explanation: "Points closer to the red dashed diagonal line indicate accurate predictions. Large vertical gaps reveal outliers or missing features.",
+                    },
                 ],
                 deliverables: [
                     "Working training notebook with Pipeline",
-                    "PDF or PPT containing evaluation metrics & error plots",
+                    "PDF or PPT containing Practicals 6-9 metrics & error plots",
                 ],
             }),
         },
         {
             level: 3,
             levelLabel: "Level 3: Slightly Advanced",
-            title: "Level 3: Compare 3 Models, Tune Best & Build Streamlit App",
+            title: "Level 3: Compare 3 Models, Tune & Streamlit App (Practicals 10-13)",
             priority: "HIGH",
             description: buildLevelDescription({
                 objective:
-                    "Benchmark 3 different ML models, tune the winning model with GridSearchCV/RandomizedSearchCV, save it with joblib, and wrap it in an interactive Streamlit web app.",
+                    "Complete 4 practicals: benchmark 3 models using 5-fold cross-validation, tune the best model with GridSearchCV, save it using joblib, and deploy an interactive Streamlit web app.",
                 steps: [
-                    "Train and compare 3 distinct models (e.g., Linear/Logistic, Decision Tree, Random Forest / Gradient Boosting) using cross-validation.",
-                    "Create a clean comparison table picking the best model and tune its hyperparameters.",
-                    "Save the best pipeline with joblib to best_model.joblib.",
-                    "Build app.py using Streamlit allowing a user to enter inputs and receive live predictions.",
-                    "Upload a PDF or PPT showing model comparison table, tuning results, and Streamlit app screenshots to unlock Final Output.",
+                    "Practical 10: Compare 3 models (Linear/Ridge, Decision Tree, Random Forest) via 5-fold cross_val_score.",
+                    "Practical 11: Tune hyperparameters of the winning model using GridSearchCV.",
+                    "Practical 12: Save the tuned pipeline to models/best_model.joblib and test reloading it.",
+                    "Practical 13: Create app.py using Streamlit and launch the live prediction UI locally.",
+                    "Upload a PDF or PPT showing comparison table, best params, and Streamlit UI screenshots to unlock Final Output.",
+                ],
+                commands: [
+                    {
+                        title: "Practical 10: 5-Fold Cross-Validation Across 3 Models",
+                        code: "from sklearn.model_selection import cross_val_score\nfrom sklearn.linear_model import Ridge\nfrom sklearn.ensemble import RandomForestRegressor\n\nmodels = {\n    'Ridge': Ridge(),\n    'DecisionTree': DecisionTreeRegressor(max_depth=6, random_state=42),\n    'RandomForest': RandomForestRegressor(n_estimators=100, random_state=42)\n}\nfor name, m in models.items():\n    scores = cross_val_score(Pipeline([('prep', preprocessor), ('m', m)]), X_train, y_train, cv=5, scoring='r2')\n    print(f'{name}: Mean R2 = {scores.mean():.3f} (+/- {scores.std():.3f})')",
+                        explanation: "Evaluates each model across 5 different train/validation folds to pick the most consistent performer rather than relying on one lucky split.",
+                    },
+                    {
+                        title: "Practical 11: Hyperparameter Tuning with GridSearchCV",
+                        code: "from sklearn.model_selection import GridSearchCV\n\nrf_pipe = Pipeline([('prep', preprocessor), ('m', RandomForestRegressor(random_state=42))])\nparam_grid = {'m__n_estimators': [100, 200], 'm__max_depth': [6, 10, None]}\ngrid = GridSearchCV(rf_pipe, param_grid, cv=5, scoring='r2', n_jobs=-1)\ngrid.fit(X_train, y_train)\nprint('Best Params:', grid.best_params_, 'Best CV R2:', round(grid.best_score_, 3))",
+                        explanation: "Automatically tests every combination of n_estimators and max_depth with 5-fold CV and keeps the highest-scoring pipeline in grid.best_estimator_.",
+                    },
+                    {
+                        title: "Practical 12: Save & Reload Tuned Model with Joblib",
+                        code: "import joblib, os\nos.makedirs('models', exist_ok=True)\njoblib.dump(grid.best_estimator_, 'models/best_model.joblib')\n\nloaded_model = joblib.load('models/best_model.joblib')\nprint('Sample Prediction:', loaded_model.predict(X_test.iloc[:3]))",
+                        explanation: "Serializes BOTH preprocessing and the trained model together into best_model.joblib so your Streamlit app never needs to retrain on startup.",
+                    },
+                    {
+                        title: "Practical 13: Build & Run Interactive Streamlit Prediction App",
+                        code: "# Save as app.py, then run: pip install streamlit && streamlit run app.py\nimport streamlit as st, pandas as pd, joblib\n\nst.title('TejasKP AI Prediction App')\nmodel = joblib.load('models/best_model.joblib')\ncategory = st.selectbox('Category', ['Electronics', 'Clothing', 'Home'])\nqty = st.number_input('Quantity', min_value=1, value=2)\nif st.button('Predict'):\n    sample = pd.DataFrame([{'category': category, 'qty': qty}])\n    st.success(f'Predicted Value: {model.predict(sample)[0]:.2f}')",
+                        explanation: "Creates a clean browser UI where anyone can enter values and get instant predictions powered by your saved best_model.joblib.",
+                    },
                 ],
                 deliverables: [
-                    "3-model comparison + tuned best_model.joblib",
+                    "3-model comparison + tuned models/best_model.joblib",
                     "Working Streamlit app (app.py) screenshots in PDF or PPT",
                 ],
             }),
@@ -461,19 +533,30 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
         {
             level: 4,
             levelLabel: "Final Output",
-            title: "Final Output: Notebook, Accuracy/Error Comparison & Live Demo",
+            title: "Level 4: Final Inference Pipeline & Portfolio Demo (Practicals 14-15)",
             priority: "HIGH",
             description: buildLevelDescription({
                 objective:
-                    "Package your complete AI/ML project cleanly with reproducible notebook, side-by-side accuracy/error comparison, and a working demo presentation.",
+                    "Complete the final 2 practicals: build a clean batch inference script with requirements.txt and produce a side-by-side accuracy/error comparison summary for final demo.",
                 steps: [
-                    "Ensure notebook runs cleanly top-to-bottom with clear markdown explanations.",
-                    "Summarize final model choice, accuracy/RMSE improvement vs baseline, and real-world limitations.",
-                    "Include live demo screenshots (or Streamlit Cloud URL / short clip link) inside your presentation.",
+                    "Practical 14: Write predict_batch.py to score a fresh CSV file using best_model.joblib and export predictions.csv + pip freeze > requirements.txt.",
+                    "Practical 15: Export a side-by-side model comparison bar chart (Baseline vs Tuned Winner) and compile your final notebook + demo presentation.",
                     "Upload your final PDF or PPT report here.",
                 ],
+                commands: [
+                    {
+                        title: "Practical 14: Batch Inference Script & Requirements Freeze",
+                        code: "# predict_batch.py\nimport joblib, pandas as pd\nmodel = joblib.load('models/best_model.joblib')\nnew_data = pd.read_csv('data/new_orders.csv')\nnew_data['predicted_value'] = model.predict(new_data)\nnew_data.to_csv('reports/predictions.csv', index=False)\n\n# Terminal:\npip freeze > requirements.txt",
+                        explanation: "Scores an entire unseen CSV file automatically using the saved pipeline and saves exact package versions into requirements.txt for reproducibility.",
+                    },
+                    {
+                        title: "Practical 15: Final Model Accuracy / R2 Comparison Chart",
+                        code: "results = pd.DataFrame([\n    {'Model': 'Ridge Baseline', 'R2': 0.71},\n    {'Model': 'Decision Tree', 'R2': 0.78},\n    {'Model': 'Tuned Random Forest', 'R2': 0.87},\n])\nresults.plot(x='Model', y='R2', kind='bar', legend=False, title='Final Model Comparison')\nplt.tight_layout()\nplt.savefig('reports/final_comparison.png', dpi=150)",
+                        explanation: "Generates a clean side-by-side comparison visual proving how tuning improved performance over the baseline model for your final demo deck.",
+                    },
+                ],
                 deliverables: [
-                    "Reproducible Jupyter notebook + requirements.txt",
+                    "Reproducible Jupyter notebook + predict_batch.py + requirements.txt",
                     "Final Accuracy/Error Comparison & Demo Report (PDF or PPT)",
                 ],
             }),
@@ -511,17 +594,35 @@ export async function ensureFirstTaskForIntern(user: InternUserLite) {
         return { assigned: false, reason: "Not an active intern" };
     }
 
+    const domainKey = matchDomainKey(user.department, user.course);
+    const domainLabel = getDomainLabel(domainKey);
+    const track = SEQUENTIAL_TRACKS[domainKey];
+
     const existingCount = await prisma.task.count({
         where: { assignedToId: user.id },
     });
 
     if (existingCount > 0) {
+        // Refresh active task description ONLY if it is missing practical command/code cards
+        if (domainKey === "AIML_PYTHON") {
+            const activeTask = await prisma.task.findFirst({
+                where: { assignedToId: user.id, status: { not: "DONE" } },
+                select: { id: true, title: true, projectName: true, description: true },
+            });
+            if (activeTask && activeTask.description && !activeTask.description.includes("COMMANDS / QUERIES REFERENCE")) {
+                const lvl = parseLevelFromProjectName(activeTask.projectName) || parseLevelFromProjectName(activeTask.title) || 1;
+                const updatedSpec = track.find((t) => t.level === lvl);
+                if (updatedSpec) {
+                    await prisma.task.update({
+                        where: { id: activeTask.id },
+                        data: { title: updatedSpec.title, description: updatedSpec.description },
+                    });
+                }
+            }
+        }
         return { assigned: false, reason: "Intern already has assigned task(s)" };
     }
 
-    const domainKey = matchDomainKey(user.department, user.course);
-    const domainLabel = getDomainLabel(domainKey);
-    const track = SEQUENTIAL_TRACKS[domainKey];
     const level1 = track[0];
     if (!level1) return { assigned: false, reason: "Empty track" };
 
