@@ -10,7 +10,6 @@ import {
     PartyPopper, Phone, Mail, Camera, ArrowRight, ArrowUpRight, Lock, CheckCircle, Flame
 } from "lucide-react";
 import StudentSubmissionsPage from "./submissions/page";
-import ReferralSection from "@/components/student/ReferralSection";
 import MeetingSection from "@/components/common/MeetingSection";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
 import ProfileSection from "@/components/student/ProfileSection";
@@ -49,7 +48,7 @@ export default function StudentDashboard() {
     const [user, setUser] = useState<StudentUser | null>(null);
     const router = useRouter();
 
-    const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'leaves' | 'documents' | 'submissions' | 'earn' | 'meetings' | 'profile'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'leaves' | 'documents' | 'submissions' | 'meetings' | 'profile'>('overview');
     const [showCheckInPrompt, setShowCheckInPrompt] = useState(false);
     const [todayRecord, setTodayRecord] = useState<any>(null);
     const [isCheckingIn, setIsCheckingIn] = useState(false);
@@ -438,7 +437,6 @@ export default function StudentDashboard() {
                             { id: 'documents', label: 'Documents', icon: FileText },
                             { id: 'submissions', label: 'Tasks', icon: ClipboardList },
                             { id: 'meetings', label: 'Meetings', icon: Video },
-                            { id: 'earn', label: 'Refer & Earn', icon: TrendingUp },
                             { id: 'profile', label: 'My Profile', icon: User },
                         ].map(tab => {
                             const Icon = tab.icon;
@@ -699,11 +697,6 @@ export default function StudentDashboard() {
                     {/* TAB 6: MEETINGS */}
                     {activeTab === 'meetings' && user && (
                         <MeetingSection userId={user.id} userName={user.name} />
-                    )}
-
-                    {/* TAB 7: REFER & EARN */}
-                    {activeTab === 'earn' && user && (
-                        <ReferralSection userId={user.id} />
                     )}
 
                     {/* TAB 8: PROFILE */}

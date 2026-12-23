@@ -91,7 +91,6 @@ const menuItems: MenuItem[] = [
     { name: "Revenue", href: "/dashboard/admin/revenue", icon: TrendingUp },
     { name: "Chat Server", href: "/dashboard/admin/chat-server", icon: MessageSquare },
     { name: "Online Meetings", href: "/dashboard/admin/meetings", icon: Video },
-    { name: "Referrals", href: "/dashboard/admin/referrals", icon: Gift },
     { name: "TEJASKP AI", href: "/dashboard/admin/ai", icon: Bot, special: true },
     { name: "System Logs", href: "/dashboard/admin/logs", icon: ShieldAlert },
     { name: "Settings", href: "/dashboard/admin/settings", icon: Settings },
