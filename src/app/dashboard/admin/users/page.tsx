@@ -2,15 +2,15 @@
 
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 // AdminSidebar removed (handled by layout)
-import SalarySlipTemplate from '@/components/documents/SalarySlipTemplate';
-import jsPDF from "jspdf";
-import { toPng, toJpeg } from "html-to-image";
 import UserCard from "./UserCard";
-import AttendanceChartModal from "@/components/admin/AttendanceChartModal";
 import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock, KeyRound, Lock, Eye, EyeOff, ChevronDown, Layers } from "lucide-react";
+
+const SalarySlipTemplate = dynamic(() => import('@/components/documents/SalarySlipTemplate'), { ssr: false });
+const AttendanceChartModal = dynamic(() => import('@/components/admin/AttendanceChartModal'), { ssr: false });
 
 interface User {
     id: string;
@@ -480,6 +480,10 @@ export default function UsersPage() {
         setIsGenerating(true);
         try {
             if (salarySlipRef.current) {
+                const [{ toPng }, { default: jsPDF }] = await Promise.all([
+                    import("html-to-image"),
+                    import("jspdf"),
+                ]);
                 const dataUrl = await toPng(salarySlipRef.current, { quality: 1.0, pixelRatio: 2 });
                 const pdf = new jsPDF('p', 'mm', 'a4'); // 'p' for Portrait
                 const imgProps = pdf.getImageProperties(dataUrl);
@@ -510,6 +514,10 @@ export default function UsersPage() {
 
         setIsSendingEmail(true);
         try {
+            const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
+                import("html-to-image"),
+                import("jspdf"),
+            ]);
             const dataUrl = await toJpeg(salarySlipRef.current, { quality: 0.8, pixelRatio: 1.5 });
 
             const pdf = new jsPDF('p', 'mm', 'a4');

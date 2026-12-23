@@ -2,18 +2,19 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
-    X, Home, Calendar, FileText, ClipboardList, MessageCircle, TrendingUp, Gamepad2, Video, User,
-    Bell, LogOut, CheckCircle2, AlertTriangle, Clock, Award, ShieldCheck, ChevronRight,
-    GraduationCap, Building2, BookOpen, Layers, Bot, Download, Info, Check, RefreshCw, DollarSign,
-    PartyPopper, Phone, Mail, Camera, ArrowRight, ArrowUpRight, Lock, CheckCircle, Flame
+    X, Home, Calendar, FileText, ClipboardList, MessageCircle, Gamepad2, Video, User,
+    Bell, LogOut, CheckCircle2, AlertTriangle, Clock, ChevronRight,
+    GraduationCap, Layers, Bot, Info, ArrowUpRight, DollarSign, Camera, Lock, Flame
 } from "lucide-react";
-import StudentSubmissionsPage from "./submissions/page";
-import MeetingSection from "@/components/common/MeetingSection";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
-import ProfileSection from "@/components/student/ProfileSection";
 import DailyTasksSection from "@/components/student/DailyTasksSection";
+
+const StudentSubmissionsPage = dynamic(() => import("./submissions/page"), { ssr: false });
+const MeetingSection = dynamic(() => import("@/components/common/MeetingSection"), { ssr: false });
+const ProfileSection = dynamic(() => import("@/components/student/ProfileSection"), { ssr: false });
 
 // Helper for Auth Header
 const getAuthHeader = (): HeadersInit => {
@@ -458,7 +459,7 @@ export default function StudentDashboard() {
                     </div>
 
                     {/* Direct Quick Launch Pills (Right-aligned) */}
-                    <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 shrink-0">
+                    <div className="flex items-center justify-between md:justify-end gap-1.5 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 md:border-l border-slate-200 md:pl-2 shrink-0 overflow-x-auto scrollbar-none">
                         <button
                             onClick={() => router.push('/dashboard/user/chat')}
                             className="px-3 py-1.5 rounded-xl font-bold text-xs tracking-wider uppercase bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
