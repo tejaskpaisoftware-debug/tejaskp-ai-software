@@ -168,11 +168,11 @@ export default function StudentDashboard() {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24 md:pb-12">
-            
+
             {/* Top Navigation Bar */}
             <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs">
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-                    
+
                     {/* Brand / Title */}
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-xs">
@@ -199,11 +199,10 @@ export default function StudentDashboard() {
                         <div className="relative">
                             <button
                                 onClick={() => setShowNotificationsDropdown(prev => !prev)}
-                                className={`w-9 h-9 rounded-xl border transition-colors relative flex items-center justify-center cursor-pointer ${
-                                    showNotificationsDropdown
+                                className={`w-9 h-9 rounded-xl border transition-colors relative flex items-center justify-center cursor-pointer ${showNotificationsDropdown
                                         ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-xs'
                                         : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600'
-                                }`}
+                                    }`}
                                 title="Notifications"
                             >
                                 <Bell className="w-4 h-4" />
@@ -326,7 +325,7 @@ export default function StudentDashboard() {
                         </div>
 
                         {/* Student Profile Pill */}
-                        <div 
+                        <div
                             onClick={() => setActiveTab('profile')}
                             className="flex items-center gap-2.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 px-3 py-1.5 rounded-xl cursor-pointer transition-all"
                         >
@@ -368,7 +367,7 @@ export default function StudentDashboard() {
                 {/* Student Hero & Welcome Card (Compact) */}
                 <div className="bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 text-slate-950 shadow-xs relative overflow-hidden">
                     <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-xl pointer-events-none" />
-                    
+
                     <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div className="flex items-center gap-2">
@@ -432,33 +431,32 @@ export default function StudentDashboard() {
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-1.5 shadow-2xs flex flex-wrap md:flex-nowrap items-center justify-between gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                     {/* Primary Navigation Tabs */}
                     <div className="flex items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    {[
-                        { id: 'overview', label: 'Overview', icon: Home },
-                        { id: 'attendance', label: 'Attendance', icon: Clock },
-                        { id: 'leaves', label: 'Leaves', icon: Calendar },
-                        { id: 'documents', label: 'Documents', icon: FileText },
-                        { id: 'submissions', label: 'Tasks', icon: ClipboardList },
-                        { id: 'meetings', label: 'Meetings', icon: Video },
-                        { id: 'earn', label: 'Refer & Earn', icon: TrendingUp },
-                        { id: 'profile', label: 'My Profile', icon: User },
-                    ].map(tab => {
-                        const Icon = tab.icon;
-                        const isActive = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                onClick={() => setActiveTab(tab.id as any)}
-                                className={`px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider uppercase transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                                    isActive
-                                        ? 'bg-amber-500 text-slate-950 shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
-                                }`}
-                            >
-                                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-slate-400'}`} />
-                                <span>{tab.label}</span>
-                            </button>
-                        );
-                    })}
+                        {[
+                            { id: 'overview', label: 'Overview', icon: Home },
+                            { id: 'attendance', label: 'Attendance', icon: Clock },
+                            { id: 'leaves', label: 'Leaves', icon: Calendar },
+                            { id: 'documents', label: 'Documents', icon: FileText },
+                            { id: 'submissions', label: 'Tasks', icon: ClipboardList },
+                            { id: 'meetings', label: 'Meetings', icon: Video },
+                            { id: 'earn', label: 'Refer & Earn', icon: TrendingUp },
+                            { id: 'profile', label: 'My Profile', icon: User },
+                        ].map(tab => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id as any)}
+                                    className={`px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider uppercase transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${isActive
+                                            ? 'bg-amber-500 text-slate-950 shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
+                                        }`}
+                                >
+                                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-slate-400'}`} />
+                                    <span>{tab.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Direct Quick Launch Pills (Right-aligned) */}
@@ -497,10 +495,10 @@ export default function StudentDashboard() {
                     {/* TAB 1: OVERVIEW */}
                     {activeTab === 'overview' && (
                         <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-                            
+
                             {/* KPI Metrics Grid (3 Clean Cards) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                
+
                                 {/* Metric 1: Attendance Rate */}
                                 <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
                                     <div className="flex items-center justify-between">
@@ -579,10 +577,10 @@ export default function StudentDashboard() {
 
                             {/* Two-Column Main Dashboard Layout */}
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                
+
                                 {/* Left Column: Today's Daily Task, Official Documents Hub & Action Center (2 cols) */}
                                 <div className="lg:col-span-2 space-y-6">
-                                    
+
                                     {/* Today's Assigned Daily Tasks & PDFs */}
                                     {user && (
                                         <DailyTasksSection
@@ -591,16 +589,13 @@ export default function StudentDashboard() {
                                             onViewAllClick={() => setActiveTab('submissions')}
                                         />
                                     )}
-
-                                    {/* Daily Updates Section */}
-                                    <DailyUpdatesSection />
                                 </div>
 
-                                {/* Right Column: Financial Status & Quick Hub (1 col) */}
+                                {/* Right Column: Daily Announcements & Quick Hub (1 col) */}
                                 <div className="space-y-6">
-                                    
-                                    {/* Financial & Fee Status Card */}
-                                    <FinancialSection user={user} />
+
+                                    {/* Daily Updates / Announcements Section */}
+                                    <DailyUpdatesSection />
 
                                     {/* Quick Tools & Shortcuts */}
                                     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
@@ -876,7 +871,7 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
 
     return (
         <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            
+
             {/* Header & Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white border border-emerald-200/80 p-5 rounded-2xl shadow-xs flex items-center justify-between">
@@ -998,13 +993,12 @@ function AttendanceSection({ userId, onRefresh }: { userId: string, onRefresh?: 
                                         <td className="p-3.5 font-mono">{new Date(rec.loginTime).toLocaleTimeString()}</td>
                                         <td className="p-3.5 font-mono">{rec.logoutTime ? new Date(rec.logoutTime).toLocaleTimeString() : '-'}</td>
                                         <td className="p-3.5">
-                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                                                rec.status === 'APPROVED' || rec.status === 'PRESENT'
+                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${rec.status === 'APPROVED' || rec.status === 'PRESENT'
                                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                                     : rec.status === 'LATE'
                                                         ? 'bg-amber-50 text-amber-700 border-amber-200'
                                                         : 'bg-rose-50 text-rose-700 border-rose-200'
-                                            }`}>
+                                                }`}>
                                                 {rec.status}
                                             </span>
                                         </td>
@@ -1067,7 +1061,7 @@ function LeaveSection({ userId }: { userId: string }) {
 
     return (
         <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            
+
             {/* Stats Cards */}
             <div className="grid grid-cols-3 gap-4">
                 <div className="bg-white border border-emerald-200/80 p-4 rounded-2xl shadow-xs text-center">
@@ -1085,7 +1079,7 @@ function LeaveSection({ userId }: { userId: string }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
+
                 {/* Apply Form */}
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
                     <h3 className="font-bold text-slate-900 text-sm">Apply for Leave</h3>
@@ -1144,13 +1138,12 @@ function LeaveSection({ userId }: { userId: string }) {
                                 <div key={l.id} className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 space-y-1">
                                     <div className="flex justify-between items-center text-xs">
                                         <span className="font-bold text-slate-800">{l.startDate} → {l.endDate}</span>
-                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                                            l.status === 'APPROVED'
+                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${l.status === 'APPROVED'
                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                                 : l.status === 'REJECTED'
                                                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                                                     : 'bg-amber-50 text-amber-700 border-amber-200'
-                                        }`}>
+                                            }`}>
                                             {l.status}
                                         </span>
                                     </div>
@@ -1243,31 +1236,31 @@ function DocumentsSection({ userId }: { userId: string; createdAt?: string }) {
         iconBg: string;
         icon: string;
     }[] = [
-        {
-            type: "AADHAR",
-            title: "Aadhaar Card (PDF)",
-            badge: "IDENTITY",
-            desc: "Upload a clear PDF copy of your Aadhaar Card for intern verification.",
-            iconBg: "bg-amber-50 border-amber-200",
-            icon: "🪪",
-        },
-        {
-            type: "RESUME",
-            title: "Resume / CV (PDF)",
-            badge: "PROFILE",
-            desc: "Upload your latest updated Resume in PDF format.",
-            iconBg: "bg-emerald-50 border-emerald-200",
-            icon: "📄",
-        },
-        {
-            type: "NOC",
-            title: "NOC Submission (PDF)",
-            badge: "UNIVERSITY",
-            desc: "Upload your college No Objection Certificate (NOC) PDF for approval.",
-            iconBg: "bg-blue-50 border-blue-200",
-            icon: "📑",
-        },
-    ];
+            {
+                type: "AADHAR",
+                title: "Aadhaar Card (PDF)",
+                badge: "IDENTITY",
+                desc: "Upload a clear PDF copy of your Aadhaar Card for intern verification.",
+                iconBg: "bg-amber-50 border-amber-200",
+                icon: "🪪",
+            },
+            {
+                type: "RESUME",
+                title: "Resume / CV (PDF)",
+                badge: "PROFILE",
+                desc: "Upload your latest updated Resume in PDF format.",
+                iconBg: "bg-emerald-50 border-emerald-200",
+                icon: "📄",
+            },
+            {
+                type: "NOC",
+                title: "NOC Submission (PDF)",
+                badge: "UNIVERSITY",
+                desc: "Upload your college No Objection Certificate (NOC) PDF for approval.",
+                iconBg: "bg-blue-50 border-blue-200",
+                icon: "📑",
+            },
+        ];
 
     return (
         <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
@@ -1280,11 +1273,10 @@ function DocumentsSection({ userId }: { userId: string; createdAt?: string }) {
 
             {statusMsg && (
                 <div
-                    className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                        statusMsg.type === "success"
+                    className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${statusMsg.type === "success"
                             ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                             : "bg-rose-50 border-rose-200 text-rose-700"
-                    }`}
+                        }`}
                 >
                     <span>{statusMsg.text}</span>
                 </div>
@@ -1306,13 +1298,12 @@ function DocumentsSection({ userId }: { userId: string; createdAt?: string }) {
                                         {card.icon}
                                     </div>
                                     <span
-                                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase ${
-                                            existing
+                                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase ${existing
                                                 ? existing.status === "APPROVED"
                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                     : "bg-amber-50 text-amber-800 border-amber-200"
                                                 : "bg-slate-100 text-slate-600 border-slate-200"
-                                        }`}
+                                            }`}
                                     >
                                         {existing ? existing.status || "UPLOADED" : card.badge}
                                     </span>
@@ -1354,8 +1345,8 @@ function DocumentsSection({ userId }: { userId: string; createdAt?: string }) {
                                 {isUploading
                                     ? "Uploading PDF..."
                                     : existing
-                                    ? "Replace PDF"
-                                    : "Upload PDF"}
+                                        ? "Replace PDF"
+                                        : "Upload PDF"}
                             </label>
                         </div>
                     );
@@ -1406,11 +1397,10 @@ function FinancialSection({ user }: { user: StudentUser | null }) {
                     <DollarSign className="w-4 h-4 text-amber-600" />
                     Financial & Fees Status
                 </h3>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    pendingAmount === 0 
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${pendingAmount === 0
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}>
+                    }`}>
                     {pendingAmount === 0 ? "FEES CLEAR" : "DUES PENDING"}
                 </span>
             </div>
