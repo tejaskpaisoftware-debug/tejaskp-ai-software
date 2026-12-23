@@ -498,8 +498,8 @@ export default function StudentDashboard() {
                     {activeTab === 'overview' && (
                         <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                             
-                            {/* KPI Metrics Grid (4 Clean Cards) */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {/* KPI Metrics Grid (3 Clean Cards) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 
                                 {/* Metric 1: Attendance Rate */}
                                 <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
@@ -527,37 +527,7 @@ export default function StudentDashboard() {
                                     </div>
                                 </div>
 
-                                {/* Metric 2: Internship Tenure & Certificate Progress */}
-                                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                            Internship Tenure
-                                        </span>
-                                        <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                                            <Award className="w-4 h-4" />
-                                        </div>
-                                    </div>
-                                    <div className="mt-3">
-                                        <div className="text-2xl font-black text-slate-900 font-mono">
-                                            Day {tenure.days} <span className="text-xs font-bold text-slate-400">/ 75 Days</span>
-                                        </div>
-                                        {/* Progress Bar */}
-                                        <div className="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden border border-slate-200">
-                                            <div 
-                                                className="bg-amber-500 h-2 rounded-full transition-all duration-500" 
-                                                style={{ width: `${tenure.percent}%` }}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                                        <span>{tenure.unlocked ? "Certificate Unlocked!" : `${tenure.daysLeft} days to certificate`}</span>
-                                        <button onClick={() => setActiveTab('documents')} className="font-bold text-amber-600 hover:underline">
-                                            Certificate →
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Metric 3: Submissions & Tasks */}
+                                {/* Metric 2: Submissions & Tasks */}
                                 <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
