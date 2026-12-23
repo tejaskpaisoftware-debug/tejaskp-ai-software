@@ -899,11 +899,10 @@ export default function DailyTasksSection({
                                     </span>
                                 </div>
 
-                                {task.description && (
-                                    <p className="text-xs text-slate-600 mt-2 leading-relaxed whitespace-pre-wrap">
-                                        {task.description}
-                                    </p>
-                                )}
+                                <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500">
+                                    <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                    <span>Click <strong>Download Brief PDF</strong> below for full practical steps &amp; code.</span>
+                                </div>
 
                                 {/* Attached PDFs from Admin */}
                                 {pdfs.length > 0 && (
