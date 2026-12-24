@@ -543,11 +543,11 @@ export default function DailyTasksSection({
                                 )}
 
                                 {/* Download Daily Task PDF Button */}
-                                <div className="mt-2.5 pt-2.5 border-t border-slate-200/70">
+                                <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 flex justify-center">
                                     <button
                                         type="button"
                                         onClick={() => handleDownloadBriefPdf(task)}
-                                        className="w-full sm:w-auto inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition-all cursor-pointer"
+                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition-all cursor-pointer"
                                     >
                                         <div className="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
                                             <Download className="w-3.5 h-3.5" />
