@@ -1,136 +1,95 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { jwtVerify } from 'jose';
-import { cookies } from 'next/headers';
-import nodemailer from "nodemailer";
+import { jwtVerify } from "jose";
+import { cookies } from "next/headers";
+import { adminTransporter, ADMIN_SENDER_IDENTITY } from "@/lib/admin-mailer";
 
-// Helper: Get Auth User
 async function getAuthUser() {
     const cookieStore = await cookies();
-    const token = cookieStore.get('auth_token')?.value;
-
+    const token = cookieStore.get("auth_token")?.value;
     if (!token) return null;
 
     try {
-        const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'fallback-secret-key-change-this');
+        const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback-secret-key-change-this");
         const { payload } = await jwtVerify(token, secret);
         return payload;
-    } catch (e) {
+    } catch {
         return null;
     }
 }
 
 export async function POST(request: Request) {
     const user: any = await getAuthUser();
-
-    // 1. Auth Check: Admin Only
-    if (!user || user.role !== 'ADMIN') {
+    if (!user || user.role !== "ADMIN") {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     try {
         const body = await request.json();
-        const { userId, mobile } = body; // Receiving mobile as identifier, but we'll fetch email
+        const targetIds: string[] = Array.isArray(body.userIds)
+            ? body.userIds.filter((id: any) => typeof id === "string" && id.trim())
+            : body.userId
+            ? [String(body.userId)]
+            : [];
 
-        if (!userId) {
-            return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+        if (targetIds.length === 0) {
+            return NextResponse.json({ error: "User ID(s) required" }, { status: 400 });
         }
 
-        // Safety Check for Prisma Client
-        if (!(prisma as any).notification) {
-            console.error("Prisma Client missing 'notification' model. Restart required.");
-            // We can't proceed if the model isn't there
-            return NextResponse.json({ error: "System update required. Please restart the server terminal." }, { status: 500 });
-        }
-
-        // 2. Fetch User Email
-        const student = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { email: true, name: true }
+        const students = await prisma.user.findMany({
+            where: { id: { in: targetIds } },
+            select: { id: true, name: true, email: true },
         });
 
-        if (!student || !student.email) {
-            return NextResponse.json({ error: "Student email not found" }, { status: 404 });
+        if (students.length === 0) {
+            return NextResponse.json({ error: "No matching interns found" }, { status: 404 });
         }
 
-        // 3. Send Email (Mock/Real)
-        const smtpConfig = {
-            host: process.env.SMTP_HOST || "smtp.titan.email",
-            port: Number(process.env.SMTP_PORT) || 465,
-            secure: Number(process.env.SMTP_PORT) === 465,
-            auth: {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS,
-            },
-        };
+        // 1. Always create in-portal dashboard notifications in bulk (triggers real-time chime + toast)
+        await prisma.notification.createMany({
+            data: students.map((s) => ({
+                userId: s.id,
+                title: "Daily Task Upload Reminder",
+                message: "Please upload your completed daily task (PDF, DOC, PPT, or Excel) on the portal.",
+                type: "WARNING",
+            })),
+        });
 
-        const hasCredentials = smtpConfig.auth.user && smtpConfig.auth.pass;
-        const subject = "Reminder: Weekly Document Submission Pending";
-        const html = `
-            <div style="font-family: Arial, sans-serif; padding: 20px;">
-                <h2>Weekly Submission Reminder</h2>
-                <p>Dear ${student.name},</p>
-                <p>This is a reminder that you have not yet submitted your weekly documents (PDF Report and Excel Sheet) for the current week.</p>
-                <p>Please log in to your student portal and submit them as soon as possible.</p>
-                <br/>
-                <p>Best Regards,</p>
-                <p>Admin Team</p>
-            </div>
-        `;
+        // 2. Send emails to interns who have an email address (non-blocking on individual failures)
+        const withEmail = students.filter((s) => s.email && s.email.includes("@"));
+        let emailsSent = 0;
 
-        if (hasCredentials) {
-            const transporter = nodemailer.createTransport(smtpConfig);
+        if (withEmail.length > 0) {
+            const emailTasks = withEmail.map((s) =>
+                adminTransporter.sendMail({
+                    from: ADMIN_SENDER_IDENTITY,
+                    to: s.email!,
+                    subject: "Reminder: Upload Your Daily Task on Portal",
+                    html: `
+                        <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b;">
+                            <h2 style="color: #0f172a;">Daily Task Submission Reminder</h2>
+                            <p>Dear ${s.name || "Intern"},</p>
+                            <p>This is a friendly reminder to upload your completed daily task (PDF, DOC, PPT, or Excel) on the TejasKP AI Software intern portal.</p>
+                            <p>Please log in and submit it as soon as possible.</p>
+                            <br/>
+                            <p>Best Regards,<br/><strong>TejasKP AI Software Team</strong></p>
+                        </div>
+                    `,
+                })
+            );
 
-            try {
-                await transporter.sendMail({
-                    from: '"Tejas Patel - TEJASKP AI" <tejaspatel@tejaskpaisoftware.com>',
-                    to: student.email,
-                    subject,
-                    html,
-                });
-            } catch (emailError: any) {
-                console.error("SMTP Email Failed (Falling back to DB Notification):", emailError.message);
-                // Proceed to log notification anyway
-            }
-
-            // Log Notification
-            await prisma.notification.create({
-                data: {
-                    userId,
-                    title: "Submission Reminder",
-                    message: "You have not yet submitted your weekly documents. Please submit them ASAP.",
-                    type: "WARNING"
-                }
-            });
-
-            return NextResponse.json({ success: true, message: "Reminder Logged (Email might have failed but Dashboard Alert set)" });
-        } else {
-            // Simulation
-            console.log(`[SIMULATION] Sending Reminder Email to ${student.email}`);
-
-            // Log Notification even in simulation
-            await prisma.notification.create({
-                data: {
-                    userId,
-                    title: "Submission Reminder",
-                    message: "You have not yet submitted your weekly documents. Please submit them ASAP.",
-                    type: "WARNING"
-                }
-            });
-
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            return NextResponse.json({ success: true, message: "Reminder Sent (Simulated) & Notification Logged", isSimulated: true });
+            const results = await Promise.allSettled(emailTasks);
+            emailsSent = results.filter((r) => r.status === "fulfilled").length;
         }
 
+        return NextResponse.json({
+            success: true,
+            count: students.length,
+            emailsSent,
+            message: `Reminder sent to ${students.length} intern(s) on portal (${emailsSent} email${emailsSent === 1 ? "" : "s"} delivered).`,
+        });
     } catch (error: any) {
         console.error("Reminder Error Details:", error);
-
-        // Debugging for Stale Client
-        if (!prisma.notification) {
-            console.error("CRITICAL: prisma.notification is undefined. The server needs a restart to pick up the new schema.");
-            return NextResponse.json({ error: "Server update pending. Please restart the application server." }, { status: 500 });
-        }
-
-        return NextResponse.json({ error: "Failed to send reminder: " + error.message }, { status: 500 });
+        return NextResponse.json({ error: "Failed to send reminder: " + (error.message || "Unknown error") }, { status: 500 });
     }
 }

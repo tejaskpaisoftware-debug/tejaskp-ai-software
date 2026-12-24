@@ -140,27 +140,18 @@ export default function AdminSubmissionsPage() {
         if (!confirm(`Send reminder to all ${pendingInterns.length} pending intern(s)?`)) return;
 
         setRemindingAll(true);
-        let sent = 0;
-        let failed = 0;
         try {
-            const batchSize = 5;
-            for (let i = 0; i < pendingInterns.length; i += batchSize) {
-                const batch = pendingInterns.slice(i, i + batchSize);
-                const results = await Promise.allSettled(
-                    batch.map((s) =>
-                        fetch('/api/admin/submissions/remind', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ userId: s.id, mobile: s.mobile }),
-                        }).then((r) => r.json())
-                    )
-                );
-                for (const res of results) {
-                    if (res.status === 'fulfilled' && res.value?.success) sent++;
-                    else failed++;
-                }
+            const res = await fetch('/api/admin/submissions/remind', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userIds: pendingInterns.map((s) => s.id) }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert(data.message || `Reminder sent to ${pendingInterns.length} intern(s).`);
+            } else {
+                alert("Error: " + (data.error || "Failed to send reminders."));
             }
-            alert(`Reminders processed: ${sent} sent${failed > 0 ? `, ${failed} failed` : ''}.`);
         } catch (error) {
             console.error(error);
             alert("Failed to send batch reminders.");
