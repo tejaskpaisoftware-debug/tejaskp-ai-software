@@ -16,6 +16,7 @@ export default function AdminSubmissionsPage() {
     // Modal State
     const [preview, setPreview] = useState<{ type: 'PDF' | 'EXCEL', url: string, data?: any[] } | null>(null);
     const [loadingPreview, setLoadingPreview] = useState(false);
+    const [remindingAll, setRemindingAll] = useState(false);
 
     const getTodayIso = () => {
         const d = new Date();
@@ -128,6 +129,46 @@ export default function AdminSubmissionsPage() {
         }
     };
 
+    const sendRemindAll = async () => {
+        const pendingInterns = filteredReport.filter(
+            (item) => item.status === "NOT_SUBMITTED" || item.status === "PENDING"
+        );
+        if (pendingInterns.length === 0) {
+            alert("No pending interns to remind.");
+            return;
+        }
+        if (!confirm(`Send reminder to all ${pendingInterns.length} pending intern(s)?`)) return;
+
+        setRemindingAll(true);
+        let sent = 0;
+        let failed = 0;
+        try {
+            const batchSize = 5;
+            for (let i = 0; i < pendingInterns.length; i += batchSize) {
+                const batch = pendingInterns.slice(i, i + batchSize);
+                const results = await Promise.allSettled(
+                    batch.map((s) =>
+                        fetch('/api/admin/submissions/remind', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId: s.id, mobile: s.mobile }),
+                        }).then((r) => r.json())
+                    )
+                );
+                for (const res of results) {
+                    if (res.status === 'fulfilled' && res.value?.success) sent++;
+                    else failed++;
+                }
+            }
+            alert(`Reminders processed: ${sent} sent${failed > 0 ? `, ${failed} failed` : ''}.`);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to send batch reminders.");
+        } finally {
+            setRemindingAll(false);
+        }
+    };
+
     const updateStatus = async (userId: string, newStatus: string) => {
         if (!confirm(`Mark submission as ${newStatus}?`)) return;
 
@@ -232,15 +273,25 @@ export default function AdminSubmissionsPage() {
                     ))}
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                    <input
-                        type="text"
-                        placeholder="Search student..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-amber-500 focus:border-amber-500 shadow-2xs"
-                    />
+                <div className="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-64">
+                    <div className="relative w-full">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Search student..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-amber-500 focus:border-amber-500 shadow-2xs"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        disabled={remindingAll || stats.pending === 0}
+                        onClick={sendRemindAll}
+                        className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                        {remindingAll ? "Sending Reminders..." : `📨 Remind All (${filteredReport.filter(i => i.status === 'NOT_SUBMITTED' || i.status === 'PENDING').length})`}
+                    </button>
                 </div>
             </div>
 
