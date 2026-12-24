@@ -17,26 +17,20 @@ export default function AdminSubmissionsPage() {
     const [preview, setPreview] = useState<{ type: 'PDF' | 'EXCEL', url: string, data?: any[] } | null>(null);
     const [loadingPreview, setLoadingPreview] = useState(false);
 
-    // Helper: Get Monday of the current week or given date
-    const getMonday = (d: Date) => {
-        d = new Date(d);
-        const day = d.getDay();
-        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-        const monday = new Date(d.setDate(diff));
-        monday.setHours(0, 0, 0, 0);
-        return monday.toISOString().split('T')[0];
+    const getTodayIso = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
 
     useEffect(() => {
-        const currentMonday = getMonday(new Date());
-        setWeekDate(currentMonday);
+        setWeekDate(getTodayIso());
     }, []);
 
     const fetchReport = async (date: string) => {
         if (!date) return;
         setIsLoading(true);
         try {
-            const res = await fetch(`/api/admin/submissions?week=${date}`);
+            const res = await fetch(`/api/admin/submissions?date=${date}`);
             const data = await res.json();
             if (data.success) {
                 setReport(data.report);
@@ -99,7 +93,9 @@ export default function AdminSubmissionsPage() {
         const lowerTerm = searchTerm.toLowerCase();
         const matchesSearch =
             (item.name || "").toLowerCase().includes(lowerTerm) ||
+            (item.employeeId || "").toLowerCase().includes(lowerTerm) ||
             (item.mobile || "").includes(lowerTerm) ||
+            (item.domain || "").toLowerCase().includes(lowerTerm) ||
             (item.course || "").toLowerCase().includes(lowerTerm);
 
         return matchesFilter && matchesSearch;
@@ -166,18 +162,31 @@ export default function AdminSubmissionsPage() {
         <div className="space-y-6">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Weekly Submission Tracker</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">Monitor and approve student document & worksheet uploads</p>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Interns Task Submit</h1>
+                    <p className="text-xs text-slate-500 mt-0.5">View daily intern task uploads (PDF, DOC, PPT, Excel) with Name, ID &amp; Domain</p>
                 </div>
 
-                <div className="flex items-center gap-3 bg-white px-3.5 py-2 rounded-xl shadow-xs border border-slate-200/80">
-                    <label className="text-xs font-semibold text-slate-600">Select Week:</label>
-                    <input
-                        type="date"
-                        value={weekDate}
-                        onChange={(e) => setWeekDate(getMonday(new Date(e.target.value)))}
-                        className="border-none focus:ring-0 text-slate-900 text-xs font-bold cursor-pointer bg-transparent outline-hidden"
-                    />
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl shadow-xs border border-slate-200/80">
+                        <label className="text-xs font-semibold text-slate-600">Select Date:</label>
+                        <input
+                            type="date"
+                            value={weekDate === 'ALL' ? '' : weekDate}
+                            onChange={(e) => setWeekDate(e.target.value || getTodayIso())}
+                            className="border-none focus:ring-0 text-slate-900 text-xs font-bold cursor-pointer bg-transparent outline-hidden"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setWeekDate(weekDate === 'ALL' ? getTodayIso() : 'ALL')}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                            weekDate === 'ALL'
+                                ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
+                        {weekDate === 'ALL' ? 'Showing All Dates' : 'All Dates'}
+                    </button>
                 </div>
             </header>
 
@@ -298,10 +307,11 @@ export default function AdminSubmissionsPage() {
                         <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold tracking-wider">
                                 <tr>
-                                    <th className="px-5 py-3.5 font-bold">Student Name</th>
-                                    <th className="px-5 py-3.5 font-bold">Contact</th>
+                                    <th className="px-5 py-3.5 font-bold">Intern Name</th>
+                                    <th className="px-5 py-3.5 font-bold">Intern ID</th>
+                                    <th className="px-5 py-3.5 font-bold">Domain</th>
                                     <th className="px-5 py-3.5 font-bold">Status</th>
-                                    <th className="px-5 py-3.5 font-bold">Files</th>
+                                    <th className="px-5 py-3.5 font-bold">Uploaded File</th>
                                     <th className="px-5 py-3.5 font-bold">Submitted Time</th>
                                     <th className="px-5 py-3.5 font-bold text-right">Action</th>
                                 </tr>
@@ -312,10 +322,19 @@ export default function AdminSubmissionsPage() {
                                         <td className="px-5 py-3.5">
                                             <a href={`/dashboard/admin/users/${student.id}`} className="block group">
                                                 <div className="font-semibold text-slate-900 group-hover:text-amber-700 transition-colors text-sm">{student.name}</div>
-                                                <div className="text-[11px] text-slate-500 mt-0.5">{student.course}</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">{student.mobile}</div>
                                             </a>
                                         </td>
-                                        <td className="px-5 py-3.5 text-slate-600 font-medium">{student.mobile}</td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                                {student.employeeId}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                                                {student.domain}
+                                            </span>
+                                        </td>
                                         <td className="px-5 py-3.5">
                                             <button
                                                 disabled={student.status !== 'SUBMITTED' && student.status !== 'LATE'}

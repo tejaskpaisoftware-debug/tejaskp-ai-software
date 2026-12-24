@@ -28,45 +28,46 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const weekDate = searchParams.get('week'); // YYYY-MM-DD (Monday)
+    const weekDate = searchParams.get('date') || searchParams.get('week');
 
     if (!weekDate) {
-        return NextResponse.json({ error: "Week date is required" }, { status: 400 });
+        return NextResponse.json({ error: "Date is required" }, { status: 400 });
     }
 
     try {
-        // 1. Get all Active Students
+        // 1. Get all Active Students with ID & Domain
         const students = await prisma.user.findMany({
             where: { role: 'STUDENT', status: 'ACTIVE' },
-            select: { id: true, name: true, email: true, mobile: true, course: true }
+            select: { id: true, name: true, email: true, mobile: true, employeeId: true, department: true, course: true }
         });
 
-        // 2. Get Submissions for this week
+        // 2. Get Submissions for selected date (or all dates if weekDate === 'ALL')
         const submissions = await prisma.submission.findMany({
-            where: {
-                weekStartDate: weekDate
-            }
+            where: weekDate === 'ALL' ? undefined : { weekStartDate: weekDate },
+            orderBy: { createdAt: 'desc' }
         });
 
-        // 3. Merge Data: Find LATEST submission for each student for this week
+        // 3. Merge Data: Find LATEST submission for each student
         const report = students.map(student => {
-            // Filter submissions for this student, sort by created date (desc) to get latest
             const studentSubmissions = submissions
                 .filter(s => s.userId === student.id)
                 .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-            const latestSub = studentSubmissions[0]; // Latest one
+            const latestSub = studentSubmissions[0];
 
             return {
                 id: student.id,
+                employeeId: student.employeeId || student.id.slice(0, 8).toUpperCase(),
                 name: student.name,
                 mobile: student.mobile,
+                domain: student.department || student.course || "Unassigned",
                 course: student.course,
                 status: latestSub ? latestSub.status : "NOT_SUBMITTED",
                 pdfPath: latestSub ? latestSub.pdfPath : null,
                 excelPath: latestSub ? latestSub.excelPath : null,
                 submittedAt: latestSub ? latestSub.submittedAt : null,
-                historyCount: studentSubmissions.length // Added count
+                submittedDate: latestSub ? latestSub.weekStartDate : null,
+                historyCount: studentSubmissions.length
             };
         });
 

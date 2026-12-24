@@ -79,9 +79,8 @@ const menuItems: MenuItem[] = [
             { name: "Completion Certificate", href: "/dashboard/admin/documents/certificate", icon: Award },
             { name: "Experience Certificate", href: "/dashboard/admin/documents/experience-certificate", icon: Briefcase },
             { name: "Salary Slip", href: "/dashboard/admin/documents/salary-slip", icon: CreditCard },
-            { name: "Weekly Submissions", href: "/dashboard/admin/submissions", icon: UploadCloud },
+            { name: "Interns Task Submit", href: "/dashboard/admin/submissions", icon: UploadCloud },
             { name: "NOC Submissions", href: "/dashboard/admin/documents/noc", icon: FileCheck },
-            { name: "Assessment Submissions", href: "/dashboard/admin/documents/assessment", icon: FileCode },
         ]
     },
     { name: "Billing", href: "/dashboard/admin/billing", icon: Receipt },
