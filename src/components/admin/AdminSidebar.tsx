@@ -79,8 +79,17 @@ const menuItems: MenuItem[] = [
             { name: "Completion Certificate", href: "/dashboard/admin/documents/certificate", icon: Award },
             { name: "Experience Certificate", href: "/dashboard/admin/documents/experience-certificate", icon: Briefcase },
             { name: "Salary Slip", href: "/dashboard/admin/documents/salary-slip", icon: CreditCard },
-            { name: "Interns Task Submit", href: "/dashboard/admin/submissions", icon: UploadCloud },
-            { name: "NOC Submissions", href: "/dashboard/admin/documents/noc", icon: FileCheck },
+        ]
+    },
+    {
+        name: "Intern Submission",
+        href: "#",
+        icon: UploadCloud,
+        subItems: [
+            { name: "Task Submission", href: "/dashboard/admin/submissions", icon: CheckSquare },
+            { name: "NOC Submission", href: "/dashboard/admin/documents/noc", icon: FileCheck },
+            { name: "Aadhaar Card Submission", href: "/dashboard/admin/documents/aadhar", icon: ShieldCheck },
+            { name: "Resume Submission", href: "/dashboard/admin/documents/resume", icon: FileText },
         ]
     },
     { name: "Billing", href: "/dashboard/admin/billing", icon: Receipt },
@@ -117,7 +126,10 @@ export default function AdminSidebar({
         if (pathname.includes("/users") || pathname.includes("/attendance") || pathname.includes("/leaves") || pathname.includes("/tasks") || pathname.includes("/validation")) {
             return "Users";
         }
-        if (pathname.includes("/documents") || pathname.includes("/submissions")) {
+        if (pathname.includes("/submissions") || pathname.includes("/documents/noc") || pathname.includes("/documents/aadhar") || pathname.includes("/documents/resume")) {
+            return "Intern Submission";
+        }
+        if (pathname.includes("/documents")) {
             return "Documents";
         }
         return "Users";

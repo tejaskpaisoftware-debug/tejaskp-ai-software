@@ -1,31 +1,40 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+const ALLOWED_DOC_TYPES = new Set(["NOC", "AADHAR", "RESUME"]);
+
+export async function GET(request: Request) {
     try {
+        const { searchParams } = new URL(request.url);
+        const requestedType = String(searchParams.get("type") || "NOC").toUpperCase();
+        const docType = ALLOWED_DOC_TYPES.has(requestedType) ? requestedType : "NOC";
+
         const documents = await prisma.studentDocument.findMany({
             where: {
-                type: "NOC"
+                type: docType,
             },
             include: {
                 user: {
                     select: {
+                        id: true,
                         name: true,
                         email: true,
                         mobile: true,
-                        course: true
-                    }
-                }
+                        employeeId: true,
+                        department: true,
+                        course: true,
+                    },
+                },
             },
             orderBy: {
-                createdAt: 'desc'
-            }
+                createdAt: "desc",
+            },
         });
 
         return NextResponse.json({ success: true, documents });
     } catch (error: any) {
-        console.error("Admin NOC Fetch Error:", error);
-        return NextResponse.json({ error: "Failed to fetch NOC submissions" }, { status: 500 });
+        console.error("Admin Intern Document Fetch Error:", error);
+        return NextResponse.json({ error: "Failed to fetch intern documents" }, { status: 500 });
     }
 }
 
