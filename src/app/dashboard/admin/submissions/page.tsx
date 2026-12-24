@@ -130,6 +130,7 @@ export default function AdminSubmissionsPage() {
     };
 
     const sendRemindAll = async () => {
+        if (remindingAll) return;
         const pendingInterns = filteredReport.filter(
             (item) => item.status === "NOT_SUBMITTED" || item.status === "PENDING"
         );

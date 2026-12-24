@@ -26,18 +26,43 @@ export async function POST(request: Request) {
 
     try {
         const body = await request.json();
-        const targetIds: string[] = Array.isArray(body.userIds)
+        const rawIds: string[] = Array.isArray(body.userIds)
             ? body.userIds.filter((id: any) => typeof id === "string" && id.trim())
             : body.userId
             ? [String(body.userId)]
             : [];
+        const targetIds = Array.from(new Set(rawIds));
 
         if (targetIds.length === 0) {
             return NextResponse.json({ error: "User ID(s) required" }, { status: 400 });
         }
 
+        // Deduplicate: skip interns who ALREADY received today's Daily Task Upload Reminder
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+
+        const alreadyRemindedToday = await prisma.notification.findMany({
+            where: {
+                userId: { in: targetIds },
+                title: "Daily Task Upload Reminder",
+                createdAt: { gte: startOfToday },
+            },
+            select: { userId: true },
+        });
+        const alreadySet = new Set(alreadyRemindedToday.map((n) => n.userId));
+        const freshIds = targetIds.filter((id) => !alreadySet.has(id));
+
+        if (freshIds.length === 0) {
+            return NextResponse.json({
+                success: true,
+                count: 0,
+                emailsSent: 0,
+                message: "All selected intern(s) already received today's reminder (1 per day limit).",
+            });
+        }
+
         const students = await prisma.user.findMany({
-            where: { id: { in: targetIds } },
+            where: { id: { in: freshIds } },
             select: { id: true, name: true, email: true },
         });
 
