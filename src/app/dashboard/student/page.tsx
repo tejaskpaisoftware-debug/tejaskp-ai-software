@@ -220,9 +220,6 @@ export default function StudentDashboard() {
                                 <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-lg truncate">
                                     TEJASKP AI SOFTWARE
                                 </span>
-                                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase shrink-0">
-                                    Student Portal
-                                </span>
                             </div>
                             <p className="text-xs text-slate-500 hidden sm:block">
                                 Intern Learning Management & Attendance Hub
