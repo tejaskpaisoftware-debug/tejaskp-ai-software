@@ -15,7 +15,9 @@ import {
     BookOpen,
     AlertCircle,
 } from "lucide-react";
-import { CYBER_LAB_MANUALS, detectCyberManualLevel, isCyberSecurityTask } from "@/lib/cyber-lab-manuals";
+import { detectCyberManualLevel } from "@/lib/cyber-lab-manuals";
+import { matchDomainKey } from "@/lib/daily-task-curriculum";
+import { getDomainLabManual } from "@/lib/domain-lab-manuals";
 
 interface FirstDayStarterPdf {
     id: string;
@@ -129,15 +131,59 @@ export default function DailyTasksSection({
             return;
         }
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
+            const fileUrl = String(reader.result || "");
             setProofDrafts((prev) => ({
                 ...prev,
                 [taskId]: {
                     fileName: file.name,
-                    fileUrl: String(reader.result || ""),
+                    fileUrl,
                 },
             }));
+            setUpdatingId(taskId);
             setFeedback(null);
+            try {
+                const res = await fetch("/api/user/tasks", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json", ...getAuthHeader() },
+                    body: JSON.stringify({
+                        taskId,
+                        status: "DONE",
+                        updatedBy: "Intern",
+                        fileName: file.name,
+                        fileUrl,
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setProofDrafts((prev) => {
+                        const copy = { ...prev };
+                        delete copy[taskId];
+                        return copy;
+                    });
+                    if (data.nextTaskUnlocked && data.unlockedTaskTitle) {
+                        setFeedback({
+                            type: "success",
+                            text: `Uploaded & completed! Next task unlocked: ${data.unlockedTaskTitle}`,
+                        });
+                    } else if (data.trackCompleted) {
+                        setFeedback({
+                            type: "success",
+                            text: "Congratulations! Proof uploaded and you have completed all levels of your track.",
+                        });
+                    } else {
+                        setFeedback({ type: "success", text: "Proof uploaded & task completed!" });
+                    }
+                    await fetchMyTasks();
+                } else {
+                    setFeedback({ type: "error", text: data.error || "Could not submit uploaded proof." });
+                }
+            } catch (err) {
+                console.error("Failed to auto-submit proof:", err);
+                setFeedback({ type: "error", text: "Network error while uploading proof." });
+            } finally {
+                setUpdatingId(null);
+            }
         };
         reader.readAsDataURL(file);
     };
@@ -214,485 +260,16 @@ export default function DailyTasksSection({
         document.body.removeChild(link);
     };
 
-    const sanitizePdfText = (input: string): string => {
-        return String(input || "")
-            .replace(/\r\n/g, "\n")
-            .replace(/[\u2013\u2014]/g, "-")
-            .replace(/[\u2018\u2019]/g, "'")
-            .replace(/[\u201C\u201D]/g, '"')
-            .replace(/[\u2022\u00B7]/g, "-")
-            .replace(/[\u2713\u2714\u2611]/g, "[ ]")
-            .replace(/\u00A0/g, " ")
-            // Strip emojis & non-ASCII characters unsupported by jsPDF built-in Helvetica
-            .replace(/[^\x20-\x7E\n]/g, "")
-            .replace(/[ \t]{2,}/g, " ")
-            .trim();
-    };
-
     const handleDownloadBriefPdf = async (task: AssignedTask) => {
         try {
-            const safeName = task.title.replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
-            if (isCyberSecurityTask(task.title, task.projectName)) {
-                const level = detectCyberManualLevel(task.title, task.projectName);
-                const { generateCyberLabManualPdf } = await import("@/lib/cyber-pdf-generator");
-                await generateCyberLabManualPdf(CYBER_LAB_MANUALS[level], task.deadline || todayStr, safeName);
-                return;
-            }
-            const jsPDF = (await import("jspdf")).default;
-            const doc = new jsPDF({ unit: "mm", format: "a4" });
-            const pageW = 210;
-            const pageH = 297;
-            const marginX = 14;
-            const contentW = pageW - marginX * 2; // 182mm
-            const bottomLimit = pageH - 18;
-
-            const drawHeader = (isContinuation = false) => {
-                doc.setFillColor(10, 25, 47);
-                doc.rect(0, 0, pageW, isContinuation ? 18 : 30, "F");
-                doc.setFillColor(212, 149, 32);
-                doc.rect(0, isContinuation ? 18 : 30, pageW, 1.5, "F");
-
-                doc.setTextColor(255, 255, 255);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(isContinuation ? 11 : 15);
-                doc.text("TEJASKP AI SOFTWARE", marginX, isContinuation ? 11.5 : 13);
-
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(isContinuation ? 8 : 9);
-                doc.setTextColor(251, 191, 36);
-                const sub = sanitizePdfText(
-                    isContinuation
-                        ? `${task.title} (continued)`
-                        : "DAILY PRACTICAL TASK BRIEF  |  10:30 AM - 4:30 PM (MON-FRI)"
-                );
-                doc.text(doc.splitTextToSize(sub, 140)[0] || "", marginX, isContinuation ? 15.5 : 20);
-
-                if (!isContinuation) {
-                    // Date badge on top right
-                    doc.setFillColor(251, 191, 36);
-                    doc.roundedRect(pageW - marginX - 38, 8.5, 38, 13, 2, 2, "F");
-                    doc.setTextColor(10, 25, 47);
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(6.5);
-                    doc.text("TASK DATE", pageW - marginX - 19, 13, { align: "center" });
-                    doc.setFontSize(9.5);
-                    doc.text(sanitizePdfText(task.deadline || todayStr), pageW - marginX - 19, 18.5, { align: "center" });
-
-                    doc.setTextColor(203, 213, 225);
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(7.5);
-                    const metaText = sanitizePdfText(task.projectName || "Daily Task");
-                    doc.text(metaText, marginX, 26);
-                }
-            };
-
-            let y = 38;
-            drawHeader(false);
-
-            const ensureSpace = (needed: number) => {
-                if (y + needed > bottomLimit) {
-                    doc.addPage();
-                    drawHeader(true);
-                    y = 26;
-                }
-            };
-
-            // Metadata Info Strip
-            doc.setFillColor(248, 250, 252);
-            doc.setDrawColor(226, 232, 240);
-            doc.roundedRect(marginX, y, contentW, 13, 2, 2, "FD");
-
-            const metaItems = [
-                { label: "EFFORT", value: "6 Hours" },
-                { label: "PRIORITY", value: sanitizePdfText(task.priority || "MEDIUM") },
-                { label: "STATUS", value: sanitizePdfText(task.status || "TODO").replace("_", " ") },
-                { label: "OFFICE TIMING", value: "10:30 AM - 4:30 PM" },
-            ];
-            const colW = contentW / metaItems.length;
-            metaItems.forEach((item, idx) => {
-                const x = marginX + idx * colW + 4;
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(6.5);
-                doc.setTextColor(100, 116, 139);
-                doc.text(item.label, x, y + 4.8);
-                doc.setFontSize(9);
-                doc.setTextColor(15, 23, 42);
-                doc.text(item.value, x, y + 10);
-            });
-            y += 20;
-
-            // Main Title
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(14);
-            doc.setTextColor(15, 23, 42);
-            const titleLines = doc.splitTextToSize(sanitizePdfText(task.title), contentW);
-            ensureSpace(titleLines.length * 6.5 + 8);
-            doc.text(titleLines, marginX, y);
-            y += titleLines.length * 6.5 + 2;
-
-            doc.setDrawColor(212, 149, 32);
-            doc.setLineWidth(0.7);
-            doc.line(marginX, y, marginX + contentW, y);
-            doc.setLineWidth(0.2);
-            y += 7;
-
-            // Parse structured sections from description
-            const rawLines = sanitizePdfText(
-                task.description || "Follow full-day shift schedule (10:30 AM - 4:30 PM)."
-            ).split("\n");
-
-            type SectionBlock = {
-                kind: "OBJECTIVE" | "SCHEDULE_HEADER" | "SESSION" | "STEPS" | "COMMANDS" | "DELIVERABLES" | "BODY";
-                heading: string;
-                lines: string[];
-            };
-
-            const blocks: SectionBlock[] = [];
-            let current: SectionBlock | null = null;
-
-            const flush = () => {
-                if (current && (current.heading || current.lines.length > 0)) {
-                    blocks.push(current);
-                }
-                current = null;
-            };
-
-            for (const raw of rawLines) {
-                const line = raw.trim();
-                if (!line) continue;
-
-                if (/^OBJECTIVE:?$/i.test(line)) {
-                    flush();
-                    current = { kind: "OBJECTIVE", heading: "TASK OBJECTIVE & BRIEF", lines: [] };
-                } else if (/^FULL-DAY SCHEDULE/i.test(line)) {
-                    flush();
-                    current = { kind: "SCHEDULE_HEADER", heading: line, lines: [] };
-                    flush();
-                } else if (/^(MORNING SESSION|AFTERNOON BUILD|EVENING WRAP-UP)/i.test(line)) {
-                    flush();
-                    // Strip sub-session time ranges while preserving the main full-day schedule header
-                    const cleanHeading = line.replace(/\s*\(\s*\d{1,2}:\d{2}\s*(AM|PM)\s*-\s*\d{1,2}:\d{2}\s*(AM|PM)\s*\)/gi, "").trim();
-                    current = { kind: "SESSION", heading: cleanHeading, lines: [] };
-                } else if (/^HOW TO COMPLETE/i.test(line)) {
-                    flush();
-                    current = { kind: "STEPS", heading: "HOW TO COMPLETE (STEP-BY-STEP GUIDE)", lines: [] };
-                } else if (/^COMMANDS\s*\/\s*QUERIES\s*REFERENCE/i.test(line)) {
-                    flush();
-                    current = { kind: "COMMANDS", heading: "PRACTICAL COMMANDS & QUERIES (WITH EXPLANATION)", lines: [] };
-                } else if (/^REQUIRED DELIVERABLES/i.test(line)) {
-                    flush();
-                    current = { kind: "DELIVERABLES", heading: "REQUIRED DELIVERABLES & SUBMISSION CHECKLIST", lines: [] };
-                } else {
-                    if (!current) {
-                        current = { kind: "BODY", heading: "TASK DETAILS", lines: [] };
-                    }
-                    current.lines.push(line);
-                }
-            }
-            flush();
-
-            for (const block of blocks) {
-                if (block.kind === "OBJECTIVE") {
-                    const text = block.lines.join(" ");
-                    const wrapped = doc.splitTextToSize(text, contentW - 10);
-                    const boxH = 10 + wrapped.length * 4.8 + 4;
-                    ensureSpace(boxH + 4);
-
-                    doc.setFillColor(255, 251, 235);
-                    doc.setDrawColor(253, 230, 138);
-                    doc.roundedRect(marginX, y, contentW, boxH, 2, 2, "FD");
-                    doc.setFillColor(212, 149, 32);
-                    doc.rect(marginX, y, 2.2, boxH, "F");
-
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(8.5);
-                    doc.setTextColor(146, 64, 14);
-                    doc.text(block.heading, marginX + 6, y + 6);
-
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(9.5);
-                    doc.setTextColor(30, 41, 59);
-                    doc.text(wrapped, marginX + 6, y + 11.5);
-                    y += boxH + 6;
-                } else if (block.kind === "SCHEDULE_HEADER") {
-                    ensureSpace(10);
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(10);
-                    doc.setTextColor(10, 25, 47);
-                    doc.text(block.heading, marginX, y + 3);
-                    doc.setDrawColor(203, 213, 225);
-                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
-                    y += 9;
-                } else if (block.kind === "SESSION") {
-                    const bulletLines: string[][] = block.lines.map((l) =>
-                        doc.splitTextToSize(l.replace(/^[-*]\s*/, ""), contentW - 14)
-                    );
-                    const bodyH = bulletLines.reduce((acc, arr) => acc + arr.length * 4.6 + 1.5, 0);
-                    const headLines = doc.splitTextToSize(block.heading, contentW - 10);
-                    const headerH = headLines.length * 4.5 + 4;
-                    const boxH = headerH + bodyH + 5;
-                    ensureSpace(boxH + 4);
-
-                    const isMorning = /MORNING/i.test(block.heading);
-                    const isAfternoon = /AFTERNOON/i.test(block.heading);
-                    const accent: [number, number, number] = isMorning
-                        ? [37, 99, 235]
-                        : isAfternoon
-                        ? [217, 119, 6]
-                        : [16, 185, 129];
-                    const tint: [number, number, number] = isMorning
-                        ? [239, 246, 255]
-                        : isAfternoon
-                        ? [255, 251, 235]
-                        : [236, 253, 245];
-
-                    doc.setFillColor(255, 255, 255);
-                    doc.setDrawColor(226, 232, 240);
-                    doc.roundedRect(marginX, y, contentW, boxH, 2, 2, "FD");
-
-                    doc.setFillColor(...tint);
-                    doc.roundedRect(marginX, y, contentW, headerH, 2, 2, "F");
-                    doc.setFillColor(...accent);
-                    doc.rect(marginX, y, 2.2, boxH, "F");
-
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(8.8);
-                    doc.setTextColor(15, 23, 42);
-                    doc.text(headLines, marginX + 5.5, y + 5.2);
-
-                    let cy = y + headerH + 4.5;
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(9);
-                    doc.setTextColor(51, 65, 85);
-                    for (const linesArr of bulletLines) {
-                        doc.setFillColor(...accent);
-                        doc.circle(marginX + 6.5, cy - 1.1, 0.9, "F");
-                        doc.text(linesArr, marginX + 10, cy);
-                        cy += linesArr.length * 4.6 + 1.5;
-                    }
-                    y += boxH + 4;
-                } else if (block.kind === "STEPS") {
-                    ensureSpace(14);
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(10);
-                    doc.setTextColor(10, 25, 47);
-                    doc.text(block.heading, marginX, y + 3);
-                    doc.setDrawColor(212, 149, 32);
-                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
-                    y += 9;
-
-                    block.lines.forEach((stepLine, idx) => {
-                        const match = stepLine.match(/^(\d+)\.\s*(.*)$/);
-                        const stepNum = match ? match[1] : String(idx + 1);
-                        const stepText = match ? match[2] : stepLine;
-                        const wrapped = doc.splitTextToSize(stepText, contentW - 14);
-                        const rowH = Math.max(6.5, wrapped.length * 4.7 + 2.5);
-                        ensureSpace(rowH + 2);
-
-                        doc.setFillColor(10, 25, 47);
-                        doc.circle(marginX + 4, y + 1.4, 3, "F");
-                        doc.setTextColor(255, 255, 255);
-                        doc.setFont("helvetica", "bold");
-                        doc.setFontSize(7.5);
-                        doc.text(stepNum, marginX + 4, y + 2.3, { align: "center" });
-
-                        doc.setTextColor(30, 41, 59);
-                        doc.setFont("helvetica", "normal");
-                        doc.setFontSize(9.2);
-                        doc.text(wrapped, marginX + 10, y + 2.4);
-                        y += rowH + 1.2;
-                    });
-                    y += 4;
-                } else if (block.kind === "COMMANDS") {
-                    ensureSpace(16);
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(10);
-                    doc.setTextColor(10, 25, 47);
-                    doc.text(block.heading, marginX, y + 3);
-                    doc.setDrawColor(212, 149, 32);
-                    doc.line(marginX, y + 5, marginX + contentW, y + 5);
-                    y += 9;
-
-                    type CmdEntry = { title: string; codeLines: string[]; explainLines: string[] };
-                    const entries: CmdEntry[] = [];
-                    let curCmd: CmdEntry | null = null;
-                    let readingExplain = false;
-
-                    for (const l of block.lines) {
-                        if (/^>>\s*/.test(l)) {
-                            if (curCmd) entries.push(curCmd);
-                            curCmd = { title: l.replace(/^>>\s*/, "").trim(), codeLines: [], explainLines: [] };
-                            readingExplain = false;
-                        } else if (/^EXPLAIN:\s*/i.test(l)) {
-                            readingExplain = true;
-                            if (curCmd) curCmd.explainLines.push(l.replace(/^EXPLAIN:\s*/i, "").trim());
-                        } else if (curCmd) {
-                            if (readingExplain) {
-                                curCmd.explainLines.push(l);
-                            } else {
-                                curCmd.codeLines.push(l);
-                            }
-                        }
-                    }
-                    if (curCmd) entries.push(curCmd);
-
-                    for (const entry of entries) {
-                        const titleLines = doc.splitTextToSize(entry.title, contentW - 10);
-                        const wrappedCode: string[] = [];
-                        doc.setFont("courier", "normal");
-                        doc.setFontSize(8.2);
-                        for (const cl of entry.codeLines) {
-                            const split = doc.splitTextToSize(cl, contentW - 12);
-                            wrappedCode.push(...split);
-                        }
-                        doc.setFont("helvetica", "normal");
-                        doc.setFontSize(8.8);
-                        const explainText = entry.explainLines.join(" ");
-                        const wrappedExplain = explainText
-                            ? doc.splitTextToSize(explainText, contentW - 12)
-                            : [];
-
-                        const headerH = titleLines.length * 4.5 + 4;
-                        const codeH = wrappedCode.length > 0 ? wrappedCode.length * 4.1 + 6 : 0;
-                        const explainH = wrappedExplain.length > 0 ? wrappedExplain.length * 4.4 + 8 : 0;
-                        const totalCardH = headerH + codeH + explainH + 1;
-
-                        // If card fits on a single page, keep it together; otherwise allow normal flow
-                        if (totalCardH < bottomLimit - 30) {
-                            ensureSpace(totalCardH + 4);
-                        } else {
-                            ensureSpace(headerH + 18);
-                        }
-
-                        // Card title bar
-                        doc.setFillColor(241, 245, 249);
-                        doc.setDrawColor(203, 213, 225);
-                        doc.rect(marginX, y, contentW, headerH, "FD");
-                        doc.setFillColor(212, 149, 32);
-                        doc.rect(marginX, y, 2.2, headerH, "F");
-                        doc.setFont("helvetica", "bold");
-                        doc.setFontSize(8.8);
-                        doc.setTextColor(15, 23, 42);
-                        doc.text(titleLines, marginX + 5.5, y + 5.1);
-                        y += headerH;
-
-                        // Dark terminal code box
-                        if (wrappedCode.length > 0) {
-                            let codeIdx = 0;
-                            while (codeIdx < wrappedCode.length) {
-                                const availLines = Math.max(1, Math.floor((bottomLimit - y - 6) / 4.1));
-                                const chunk = wrappedCode.slice(codeIdx, codeIdx + availLines);
-                                const chunkH = chunk.length * 4.1 + 5.5;
-                                ensureSpace(chunkH);
-                                doc.setFillColor(15, 23, 42);
-                                doc.rect(marginX, y, contentW, chunkH, "F");
-                                doc.setFont("courier", "normal");
-                                doc.setFontSize(8.2);
-                                doc.setTextColor(226, 232, 240);
-                                let cy = y + 4.5;
-                                for (const cl of chunk) {
-                                    doc.text(cl, marginX + 5.5, cy);
-                                    cy += 4.1;
-                                }
-                                y += chunkH;
-                                codeIdx += chunk.length;
-                                if (codeIdx < wrappedCode.length) {
-                                    doc.addPage();
-                                    drawHeader(true);
-                                    y = 26;
-                                }
-                            }
-                        }
-
-                        // Explanation box
-                        if (wrappedExplain.length > 0) {
-                            const exH = wrappedExplain.length * 4.4 + 7.5;
-                            ensureSpace(exH + 2);
-                            doc.setFillColor(255, 251, 235);
-                            doc.setDrawColor(253, 230, 138);
-                            doc.rect(marginX, y, contentW, exH, "FD");
-                            doc.setFont("helvetica", "bold");
-                            doc.setFontSize(7.5);
-                            doc.setTextColor(146, 64, 14);
-                            doc.text("WHAT IT DOES:", marginX + 5.5, y + 4.6);
-                            doc.setFont("helvetica", "normal");
-                            doc.setFontSize(8.6);
-                            doc.setTextColor(51, 65, 85);
-                            doc.text(wrappedExplain, marginX + 5.5, y + 9.2);
-                            y += exH;
-                        }
-
-                        y += 5;
-                    }
-                    y += 2;
-                } else if (block.kind === "DELIVERABLES") {
-                    const itemWrapped = block.lines.map((l) =>
-                        doc.splitTextToSize(l.replace(/^\[[ x]?\]\s*|^[-*]\s*/i, ""), contentW - 14)
-                    );
-                    const totalH = 12 + itemWrapped.reduce((acc, arr) => acc + arr.length * 4.8 + 2.2, 0);
-                    ensureSpace(totalH + 4);
-
-                    doc.setFillColor(248, 250, 252);
-                    doc.setDrawColor(203, 213, 225);
-                    doc.roundedRect(marginX, y, contentW, totalH, 2, 2, "FD");
-
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(9);
-                    doc.setTextColor(10, 25, 47);
-                    doc.text(block.heading, marginX + 5, y + 6.5);
-
-                    let cy = y + 12.5;
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(9.2);
-                    doc.setTextColor(30, 41, 59);
-                    for (const linesArr of itemWrapped) {
-                        doc.setDrawColor(100, 116, 139);
-                        doc.setFillColor(255, 255, 255);
-                        doc.rect(marginX + 5, cy - 3.1, 3.6, 3.6, "FD");
-                        doc.text(linesArr, marginX + 11, cy);
-                        cy += linesArr.length * 4.8 + 2.2;
-                    }
-                    y += totalH + 6;
-                } else {
-                    ensureSpace(12);
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(9.5);
-                    doc.setTextColor(10, 25, 47);
-                    doc.text(block.heading, marginX, y + 3);
-                    y += 7;
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(9.2);
-                    doc.setTextColor(51, 65, 85);
-                    for (const l of block.lines) {
-                        const wrapped = doc.splitTextToSize(l, contentW);
-                        ensureSpace(wrapped.length * 4.7 + 2);
-                        doc.text(wrapped, marginX, y);
-                        y += wrapped.length * 4.7 + 1.8;
-                    }
-                    y += 4;
-                }
-            }
-
-            // Add branded footer on every page
-            const totalPages = doc.getNumberOfPages();
-            for (let p = 1; p <= totalPages; p++) {
-                doc.setPage(p);
-                doc.setDrawColor(226, 232, 240);
-                doc.line(marginX, pageH - 13, marginX + contentW, pageH - 13);
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(7.5);
-                doc.setTextColor(100, 116, 139);
-                doc.text(
-                    "TejasKP AI Software  |  Office Timing: 10:30 AM - 4:30 PM (Mon-Fri)  |  Makarpura GIDC, Vadodara",
-                    marginX,
-                    pageH - 8.5
-                );
-                doc.text(`Page ${p} of ${totalPages}`, marginX + contentW, pageH - 8.5, { align: "right" });
-            }
-
-            doc.save(`${safeName}_Brief.pdf`);
+            const safeName = task.title.replace(/[^a-z0-9]+/gi, '_').slice(0, 40);
+            const domainKey = matchDomainKey(task.projectName, task.title);
+            const level = detectCyberManualLevel(task.title, task.projectName);
+            const { generateDomainLabManualPdf } = await import('@/lib/domain-pdf-generator');
+            await generateDomainLabManualPdf(getDomainLabManual(domainKey, level), task.deadline || todayStr, safeName);
         } catch (err) {
-            console.error("Brief PDF generation failed:", err);
+            console.error('Brief PDF generation failed:', err);
+            setFeedback({ type: 'error', text: 'Could not generate Lab Manual PDF.' });
         }
     };
 
@@ -978,11 +555,13 @@ export default function DailyTasksSection({
                                             <div className="flex items-center gap-2 min-w-0">
                                                 <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
                                                 <span className="text-xs font-semibold text-slate-700 truncate">
-                                                    {draft
-                                                        ? `Ready to submit: ${draft.fileName}`
+                                                    {updatingId === task.id
+                                                        ? "Uploading & unlocking next task..."
+                                                        : draft
+                                                        ? `Submitting: ${draft.fileName}...`
                                                         : proofUploaded
-                                                        ? "Proof already uploaded (click to add another PDF/PPT)"
-                                                        : "Upload completed work (PDF or PPT) to unlock next task"}
+                                                        ? "Proof uploaded (click to upload updated PDF/PPT)"
+                                                        : "Upload completed task (PDF or PPT) — next task unlocks automatically"}
                                                 </span>
                                             </div>
                                             <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 shrink-0 self-start sm:self-auto">

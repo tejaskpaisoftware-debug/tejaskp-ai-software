@@ -60,7 +60,7 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
         {
             level: 1,
             levelLabel: "Level 1: Basic",
-            title: "Level 1: Clean Messy Sales Data in Excel",
+            title: "Level 1 (Day 4): Advanced Excel Practicals — Cleaning, XLOOKUP, SUMIFS & Pivot Dashboard",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
@@ -184,21 +184,33 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
         {
             level: 1,
             levelLabel: "Level 1: Basic",
-            title: "Level 1: Build a Task Manager (Add, Edit & Delete Tasks)",
+            title: "Level 1 (Day 4): Frontend & Backend Connectivity (React UI + Express REST API)",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
-                    "Build a clean, responsive MERN/React Task Manager app where users can add, edit, mark complete, and delete tasks cleanly.",
+                    "Connect a React/HTML-JS frontend directly to a Node.js + Express REST API backend using CORS, fetch/axios, and live JSON CRUD. Download the 8-page Lab Manual PDF for step-by-step code & screenshots.",
                 steps: [
-                    "Initialize a React (Vite or Next.js) frontend project with clean component structure.",
-                    "Create an Add Task form with title, description, priority, and validation.",
-                    "Implement Edit Task modal/inline form and Delete confirmation.",
-                    "Persist tasks in local state or localStorage and ensure responsive mobile layout.",
-                    "Prepare a PDF or PPT with app screenshots, folder structure, and code explanation, then upload it to unlock Level 2.",
+                    "Initialize an Express backend server on port 5000 with cors() and express.json() middleware.",
+                    "Build GET, POST, PATCH, and DELETE /api/tasks REST endpoints and test them in Postman/Thunder Client.",
+                    "Connect your React frontend using useEffect + fetch() to load, create, toggle, and delete tasks live.",
+                    "Verify Network tab 200/201 responses with zero CORS errors and handle offline API errors gracefully.",
+                    "Compile code + DevTools Network + UI screenshots into 1 PDF or PPT and upload here to auto-unlock Level 2.",
+                ],
+                commands: [
+                    {
+                        title: "Express Backend + CORS Setup",
+                        code: "npm install express cors\napp.use(cors());\napp.use(express.json());",
+                        explanation: "Enables JSON request parsing and allows your React dev server (localhost:5173) to call Express (localhost:5000).",
+                    },
+                    {
+                        title: "React Fetch POST to Express API",
+                        code: "const res = await fetch('http://localhost:5000/api/tasks', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ title })\n});",
+                        explanation: "Sends JSON payload from React form to Express and updates state immediately without refreshing.",
+                    },
                 ],
                 deliverables: [
-                    "Working Task Manager app with Add, Edit, Delete features",
-                    "PDF or PPT with desktop + mobile screenshots & feature summary",
+                    "Connected React + Express full-stack CRUD app",
+                    "PDF or PPT with Network tab + UI screenshots (auto-unlocks Level 2 on upload)",
                 ],
             }),
         },
@@ -398,56 +410,41 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
         {
             level: 1,
             levelLabel: "Level 1: Basic",
-            title: "Level 1: Clean a Dataset & Create Analytical Charts (Practicals 1-5)",
+            title: "Level 1 (Day 4): Core Python Programming Practicals (Loops, Functions, Files & OOP)",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
-                    "Complete 5 hands-on Python practicals: set up your environment, inspect a raw CSV dataset, clean duplicates/nulls/outliers using Pandas & NumPy, and build 4 clear Matplotlib/Seaborn charts.",
+                    "Master core Python programming through hands-on practicals (more coding, less theory): loops, functions, dictionaries, JSON/CSV file I/O, try/except, and OOP classes. Download the 8-page Lab Manual PDF for full code & outputs.",
                 steps: [
-                    "Practical 1: Create a virtual environment, install pandas, numpy, matplotlib, seaborn, and inspect dataset shape, dtypes & sample rows.",
-                    "Practical 2: Remove duplicate rows and convert messy date/numeric strings into proper datetime and float types.",
-                    "Practical 3: Audit missing values and fill numeric nulls with median and categorical nulls with mode.",
-                    "Practical 4: Detect and cap extreme outliers using the IQR (Interquartile Range) formula.",
-                    "Practical 5: Generate 4 labeled analytical charts (Histogram, Category Bar, Monthly Trend, Correlation Heatmap) and save PNGs.",
-                    "Compile code snippets, terminal outputs, charts, and 5 key insights into a PDF or PPT and upload to unlock Level 2.",
+                    "Practical 1-2: Write loop & conditional scripts to grade student marks and filter pass/fail counts.",
+                    "Practical 3-4: Build reusable billing/tax calculator functions returning structured dictionaries.",
+                    "Practical 5-6: Implement a word-frequency counter using dictionaries and lambda sorting.",
+                    "Practical 7-8: Read and write structured JSON/CSV records using 'with open()'.",
+                    "Practical 9-10: Add try/except error handling and build an ExpenseTracker OOP class.",
+                    "Screenshot code + terminal outputs into 1 PDF or PPT and upload here to auto-unlock Level 2.",
                 ],
                 commands: [
                     {
-                        title: "Practical 1: Setup Virtual Env & Load CSV Dataset",
-                        code: "python -m venv venv\n# Windows: venv\\Scripts\\activate  |  Mac/Linux: source venv/bin/activate\npip install pandas numpy matplotlib seaborn scikit-learn\n\nimport pandas as pd\ndf = pd.read_csv('data/raw_sales.csv')\nprint('Shape:', df.shape)\nprint(df.info())\nprint(df.head())",
-                        explanation: "Creates an isolated Python environment, installs core data science packages, loads the CSV into a DataFrame, and prints row/column counts, column data types, and the first 5 rows.",
+                        title: "Python Core: Functions & Dictionary Comprehension",
+                        code: "def calculate_bill(amount, tax_rate=0.18, discount=0):\n    discounted = max(0, amount - discount)\n    return {'subtotal': discounted, 'total': round(discounted * (1 + tax_rate), 2)}",
+                        explanation: "Demonstrates default parameters, clean arithmetic, and structured dict return values.",
                     },
                     {
-                        title: "Practical 2: Remove Duplicates & Fix Data Types",
-                        code: "before = len(df)\ndf = df.drop_duplicates()\nprint('Duplicates removed:', before - len(df))\n\ndf['order_date'] = pd.to_datetime(df['order_date'], errors='coerce')\ndf['amount'] = pd.to_numeric(df['amount'], errors='coerce')",
-                        explanation: "drop_duplicates() removes exact duplicate records. pd.to_datetime and pd.to_numeric safely convert string dates/prices into real date and numeric columns, turning corrupted text into NaN instead of crashing.",
-                    },
-                    {
-                        title: "Practical 3: Audit & Impute Missing (Null) Values",
-                        code: "print('Missing values per column:\\n', df.isna().sum())\n\nnum_cols = df.select_dtypes(include='number').columns\nfor col in num_cols:\n    df[col] = df[col].fillna(df[col].median())\n\ncat_cols = df.select_dtypes(include='object').columns\nfor col in cat_cols:\n    df[col] = df[col].fillna(df[col].mode()[0])",
-                        explanation: "Counts missing values per column. Numeric columns are filled with the median (resistant to outliers), and text/category columns are filled with the most frequent value (mode).",
-                    },
-                    {
-                        title: "Practical 4: Detect & Cap Outliers Using IQR Method",
-                        code: "Q1 = df['amount'].quantile(0.25)\nQ3 = df['amount'].quantile(0.75)\nIQR = Q3 - Q1\nlower, upper = Q1 - 1.5 * IQR, Q3 + 1.5 * IQR\n\ndf['amount_clean'] = df['amount'].clip(lower=lower, upper=upper)\ndf.to_csv('data/cleaned_sales.csv', index=False)",
-                        explanation: "Computes 25th (Q1) and 75th (Q3) percentiles, flags values outside 1.5 * IQR, and clips extreme spikes cleanly before saving cleaned_sales.csv.",
-                    },
-                    {
-                        title: "Practical 5: Create 4 Analytical Charts (Matplotlib & Seaborn)",
-                        code: "import matplotlib.pyplot as plt\nimport seaborn as sns\n\nsns.set_theme(style='whitegrid')\nfig, axes = plt.subplots(2, 2, figsize=(12, 8))\nsns.histplot(df['amount_clean'], kde=True, ax=axes[0, 0]).set(title='Order Amount Distribution')\ndf.groupby('category')['amount_clean'].sum().plot(kind='bar', ax=axes[0, 1], title='Revenue by Category')\ndf.set_index('order_date').resample('M')['amount_clean'].sum().plot(ax=axes[1, 0], title='Monthly Trend')\nsns.heatmap(df.select_dtypes('number').corr(), annot=True, cmap='coolwarm', ax=axes[1, 1])\nplt.tight_layout()\nplt.savefig('reports/eda_charts.png', dpi=150)",
-                        explanation: "Builds a 2x2 figure containing distribution histogram, category bar comparison, monthly time trend, and numeric correlation heatmap, then exports high-res PNG for your PDF/PPT report.",
+                        title: "Python Core: OOP ExpenseTracker Class",
+                        code: "class ExpenseTracker:\n    def __init__(self): self.items = []\n    def add(self, title, amount): self.items.append({'title': title, 'amount': amount})\n    def total(self): return sum(x['amount'] for x in self.items)",
+                        explanation: "Encapsulates state and methods cleanly inside a reusable Python class.",
                     },
                 ],
                 deliverables: [
-                    "Cleaned dataset (cleaned_sales.csv) + Jupyter notebook (.ipynb)",
-                    "PDF or PPT showing Practicals 1-5 code, 4 labeled charts & insights",
+                    "6 working Python core scripts (.py or .ipynb)",
+                    "PDF or PPT with code + terminal output screenshots (auto-unlocks Level 2 on upload)",
                 ],
             }),
         },
         {
             level: 2,
             levelLabel: "Level 2: Intermediate",
-            title: "Level 2: Train ML Model & Evaluate Metrics (Practicals 6-9)",
+            title: "Level 2 (Day 5): NumPy, Pandas Data Cleaning & EDA Charts",
             priority: "MEDIUM",
             description: buildLevelDescription({
                 objective:
@@ -603,21 +600,19 @@ export async function ensureFirstTaskForIntern(user: InternUserLite) {
     });
 
     if (existingCount > 0) {
-        // Refresh active task description ONLY if it is missing practical command/code cards
-        if (domainKey === "AIML_PYTHON") {
-            const activeTask = await prisma.task.findFirst({
-                where: { assignedToId: user.id, status: { not: "DONE" } },
-                select: { id: true, title: true, projectName: true, description: true },
-            });
-            if (activeTask && activeTask.description && !activeTask.description.includes("COMMANDS / QUERIES REFERENCE")) {
-                const lvl = parseLevelFromProjectName(activeTask.projectName) || parseLevelFromProjectName(activeTask.title) || 1;
-                const updatedSpec = track.find((t) => t.level === lvl);
-                if (updatedSpec) {
-                    await prisma.task.update({
-                        where: { id: activeTask.id },
-                        data: { title: updatedSpec.title, description: updatedSpec.description },
-                    });
-                }
+        // Refresh active (non-DONE) task if its title/description is from an older curriculum version
+        const activeTask = await prisma.task.findFirst({
+            where: { assignedToId: user.id, status: { not: "DONE" } },
+            select: { id: true, title: true, projectName: true, description: true },
+        });
+        if (activeTask && activeTask.projectName?.startsWith("Track -")) {
+            const lvl = parseLevelFromProjectName(activeTask.projectName) || parseLevelFromProjectName(activeTask.title) || 1;
+            const updatedSpec = track.find((t) => t.level === lvl);
+            if (updatedSpec && (activeTask.title !== updatedSpec.title || !activeTask.description?.includes("COMMANDS / QUERIES REFERENCE"))) {
+                await prisma.task.update({
+                    where: { id: activeTask.id },
+                    data: { title: updatedSpec.title, description: updatedSpec.description },
+                });
             }
         }
         return { assigned: false, reason: "Intern already has assigned task(s)" };
