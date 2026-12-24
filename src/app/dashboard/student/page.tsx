@@ -1,16 +1,22 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
     X, Home, Calendar, FileText, ClipboardList, MessageCircle, Gamepad2, Video, User,
     Bell, LogOut, CheckCircle2, AlertTriangle, Clock, ChevronRight,
-    GraduationCap, Layers, Bot, Info, ArrowUpRight, DollarSign, Camera, Lock, Flame
+    GraduationCap, Layers, Bot, Info, ArrowUpRight, DollarSign, Camera, Lock, Flame, Volume2, VolumeX
 } from "lucide-react";
 import TejasKPLogo from "@/components/common/TejasKPLogo";
 import DailyTasksSection from "@/components/student/DailyTasksSection";
+import {
+    initNotificationAudioUnlock,
+    isNotificationSoundMuted,
+    playNotificationChime,
+    setNotificationSoundMuted,
+} from "@/lib/notification-sound";
 
 const StudentSubmissionsPage = dynamic(() => import("./submissions/page"), { ssr: false });
 const MeetingSection = dynamic(() => import("@/components/common/MeetingSection"), { ssr: false });
@@ -55,6 +61,10 @@ export default function StudentDashboard() {
     const [isCheckingIn, setIsCheckingIn] = useState(false);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
+    const [soundMuted, setSoundMuted] = useState(false);
+    const [liveToast, setLiveToast] = useState<{ title: string; message: string } | null>(null);
+    const seenNotifIdsRef = useRef<Set<string>>(new Set());
+    const initialNotifLoadRef = useRef(true);
 
     useEffect(() => {
         const stored = sessionStorage.getItem("currentUser") || sessionStorage.getItem("user");
@@ -80,10 +90,19 @@ export default function StudentDashboard() {
     }, [router]);
 
     useEffect(() => {
-        if (user?.id) {
-            checkTodayAttendance();
-            fetchNotifications();
-        }
+        initNotificationAudioUnlock();
+        setSoundMuted(isNotificationSoundMuted());
+
+        if (!user?.id) return;
+        checkTodayAttendance();
+        fetchNotifications();
+
+        const interval = setInterval(() => {
+            if (typeof document === "undefined" || document.visibilityState === "visible") {
+                fetchNotifications();
+            }
+        }, 12000);
+        return () => clearInterval(interval);
     }, [user?.id]);
 
     const checkTodayAttendance = async () => {
@@ -109,7 +128,25 @@ export default function StudentDashboard() {
             const res = await fetch('/api/student/notifications', { headers: { ...getAuthHeader() } });
             const data = await res.json();
             if (data.success) {
-                setNotifications(data.notifications || []);
+                const list: any[] = data.notifications || [];
+                const unreadList = list.filter((n) => !n.isRead);
+
+                if (initialNotifLoadRef.current) {
+                    list.forEach((n) => seenNotifIdsRef.current.add(n.id));
+                    initialNotifLoadRef.current = false;
+                } else {
+                    const freshUnread = unreadList.filter((n) => !seenNotifIdsRef.current.has(n.id));
+                    if (freshUnread.length > 0) {
+                        freshUnread.forEach((n) => seenNotifIdsRef.current.add(n.id));
+                        playNotificationChime();
+                        setLiveToast({
+                            title: freshUnread[0].title || "New Notification",
+                            message: freshUnread[0].message || "",
+                        });
+                        setTimeout(() => setLiveToast(null), 5000);
+                    }
+                }
+                setNotifications(list);
             }
         } catch (e) {
             console.error("Failed to load notifications");
@@ -229,7 +266,7 @@ export default function StudentDashboard() {
                                             className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 w-auto sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden text-left"
                                         >
                                             {/* Popover Header */}
-                                            <div className="p-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
+                                            <div className="p-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
                                                         Notifications
@@ -240,20 +277,43 @@ export default function StudentDashboard() {
                                                         </span>
                                                     ) : (
                                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                                            All caught up
+                                                            LIVE
                                                         </span>
                                                     )}
                                                 </div>
-                                                {unreadNotifications.length > 0 && (
+                                                <div className="flex items-center gap-1.5">
                                                     <button
-                                                        onClick={() => {
-                                                            unreadNotifications.forEach(n => handleDismiss(n.id));
-                                                        }}
-                                                        className="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
+                                                        type="button"
+                                                        onClick={() => playNotificationChime(true)}
+                                                        className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer"
+                                                        title="Play notification sound"
                                                     >
-                                                        Mark all read
+                                                        Test Sound
                                                     </button>
-                                                )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const next = !soundMuted;
+                                                            setSoundMuted(next);
+                                                            setNotificationSoundMuted(next);
+                                                            if (!next) playNotificationChime(true);
+                                                        }}
+                                                        className="p-1 rounded hover:bg-slate-200/60 text-slate-500 cursor-pointer"
+                                                        title={soundMuted ? "Unmute sound" : "Mute sound"}
+                                                    >
+                                                        {soundMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-500" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-600" />}
+                                                    </button>
+                                                    {unreadNotifications.length > 0 && (
+                                                        <button
+                                                            onClick={() => {
+                                                                unreadNotifications.forEach(n => handleDismiss(n.id));
+                                                            }}
+                                                            className="text-[11px] font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer ml-1"
+                                                        >
+                                                            Clear
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Notification Items */}
@@ -708,6 +768,22 @@ export default function StudentDashboard() {
                     )}
                 </div>
             </main>
+
+            {/* Live Notification Toast */}
+            {liveToast && (
+                <div className="fixed bottom-20 md:bottom-5 right-4 z-[80] max-w-xs w-full bg-slate-900 text-white border border-amber-400/50 rounded-2xl p-3.5 shadow-2xl flex items-start gap-3 animate-in slide-in-from-bottom-4">
+                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                        <Bell className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-amber-300 truncate">{liveToast.title}</p>
+                        <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">{liveToast.message}</p>
+                    </div>
+                    <button onClick={() => setLiveToast(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
 
             {/* Mobile Bottom Navigation Bar */}
             <div className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-2.5 flex justify-between items-center md:hidden z-50 shadow-lg">
