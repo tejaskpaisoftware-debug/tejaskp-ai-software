@@ -604,31 +604,8 @@ export default function StudentDashboard() {
                                     </div>
                                 </div>
 
-                                {/* Metric 4: Assigned Domain */}
-                                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                            Assigned Domain
-                                        </span>
-                                        <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
-                                            <Layers className="w-4 h-4" />
-                                        </div>
-                                    </div>
-                                    <div className="mt-3">
-                                        <div className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                                            {studentDomain}
-                                        </div>
-                                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 mt-1">
-                                            Student Intern
-                                        </span>
-                                    </div>
-                                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                                        <span>Role: STUDENT</span>
-                                        <button onClick={() => setActiveTab('profile')} className="font-bold text-amber-600 hover:underline">
-                                            My Profile →
-                                        </button>
-                                    </div>
-                                </div>
+                                {/* Top Slot 3: Daily Announcements & Notices */}
+                                <DailyUpdatesSection />
                             </div>
 
                             {/* Two-Column Main Dashboard Layout */}
@@ -647,11 +624,8 @@ export default function StudentDashboard() {
                                     )}
                                 </div>
 
-                                {/* Right Column: Daily Announcements & Quick Hub (1 col) */}
+                                {/* Right Column: Important Notice & Quick Hub (1 col) */}
                                 <div className="space-y-6">
-
-                                    {/* Daily Updates / Announcements Section */}
-                                    <DailyUpdatesSection />
 
                                     {/* Important: Meetings, Leave & Daily Task */}
                                     <div className="bg-gradient-to-br from-amber-50/90 via-white to-blue-50/60 border border-amber-200/90 rounded-2xl p-5 shadow-xs space-y-3.5">
