@@ -542,34 +542,60 @@ export default function DailyTasksSection({
                                     </div>
                                 )}
 
-                                {/* Upload PPT / PDF Proof Box (required to unlock next level) */}
-                                {task.status !== "DONE" && (
-                                    <div className="mt-3 pt-3 border-t border-slate-200/70">
-                                        <label className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-2 border-dashed border-amber-300/90 bg-white hover:bg-amber-50/40 rounded-xl px-3.5 py-2.5 cursor-pointer transition-colors">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                                                className="hidden"
-                                                onChange={(e) => handleProofFileSelect(task.id, e.target.files?.[0] || null)}
-                                            />
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
-                                                <span className="text-xs font-semibold text-slate-700 truncate">
-                                                    {updatingId === task.id
-                                                        ? "Uploading & unlocking next task..."
-                                                        : draft
-                                                        ? `Submitting: ${draft.fileName}...`
-                                                        : proofUploaded
-                                                        ? "Proof uploaded (click to upload updated PDF/PPT)"
-                                                        : "Upload completed task (PDF or PPT) — next task unlocks automatically"}
-                                                </span>
+                                {/* Step 1 & Step 2 Action Cards: Download Daily Task PDF + Blue Upload Button */}
+                                <div className="mt-3 pt-3 border-t border-slate-200/70 space-y-2.5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDownloadBriefPdf(task)}
+                                            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-all cursor-pointer group"
+                                        >
+                                            <div className="flex items-center gap-2.5 min-w-0 text-left">
+                                                <div className="w-9 h-9 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                                                    <Download className="w-4 h-4" />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-extrabold tracking-wide text-white truncate">
+                                                        Download Daily Task PDF
+                                                    </div>
+                                                    <div className="text-[10px] text-amber-300 font-medium truncate">
+                                                        Step 1: Open Practical Guide &amp; Code
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 shrink-0 self-start sm:self-auto">
-                                                Choose PDF / PPT
-                                            </span>
-                                        </label>
+                                        </button>
+
+                                        {task.status !== "DONE" && (
+                                            <label className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all cursor-pointer">
+                                                <input
+                                                    type="file"
+                                                    accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                                    className="hidden"
+                                                    onChange={(e) => handleProofFileSelect(task.id, e.target.files?.[0] || null)}
+                                                />
+                                                <div className="flex items-center gap-2.5 min-w-0 text-left">
+                                                    <div className="w-9 h-9 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                                        <UploadCloud className="w-4 h-4" />
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="text-xs font-extrabold tracking-wide text-white truncate">
+                                                            {updatingId === task.id
+                                                                ? "Uploading & Unlocking..."
+                                                                : "Upload Completed Task (PDF/PPT)"}
+                                                        </div>
+                                                        <div className="text-[10px] text-blue-100 font-medium truncate">
+                                                            {draft
+                                                                ? `Submitting: ${draft.fileName}`
+                                                                : proofUploaded
+                                                                ? "Proof uploaded — click to replace"
+                                                                : "Step 2: Auto-unlocks next task on upload"}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                        )}
                                     </div>
-                                )}
+                                </div>
 
                                 {/* Bottom Meta & Intern Status Actions */}
                                 <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -578,14 +604,6 @@ export default function DailyTasksSection({
                                             <Calendar className="w-3.5 h-3.5 text-amber-600" />
                                             Assigned: {task.deadline || todayStr}
                                         </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDownloadBriefPdf(task)}
-                                            className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-800 font-bold hover:underline cursor-pointer"
-                                        >
-                                            <Download className="w-3 h-3" />
-                                            <span>Download Brief PDF</span>
-                                        </button>
                                     </div>
 
                                     <div className="flex items-center gap-2">

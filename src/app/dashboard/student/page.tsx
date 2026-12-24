@@ -656,6 +656,70 @@ export default function StudentDashboard() {
                                     {/* Daily Updates / Announcements Section */}
                                     <DailyUpdatesSection />
 
+                                    {/* Important: Meetings, Leave & Daily Task */}
+                                    <div className="bg-gradient-to-br from-amber-50/90 via-white to-blue-50/60 border border-amber-200/90 rounded-2xl p-5 shadow-xs space-y-3.5">
+                                        <div className="flex items-center justify-between pb-2.5 border-b border-amber-200/70">
+                                            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                                                📌 Important: Meetings, Leave &amp; Daily Task
+                                            </h3>
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                                RULES
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-3 text-xs text-slate-700">
+                                            <div className="bg-white/90 border border-slate-200/80 rounded-xl p-3 space-y-1">
+                                                <div className="font-bold text-slate-900 text-[11px] uppercase tracking-wide text-amber-700">
+                                                    Meeting Timings
+                                                </div>
+                                                <div className="flex flex-wrap gap-2 pt-0.5">
+                                                    <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                                                        First meeting: 11:00 AM
+                                                    </span>
+                                                    <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                                                        Second meeting: 3:00 PM
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div className="bg-white/90 border border-slate-200/80 rounded-xl p-3 space-y-1.5 leading-relaxed">
+                                                <div className="font-bold text-[11px] uppercase tracking-wide text-rose-700">
+                                                    Leave / Unable to Join / Any Query
+                                                </div>
+                                                <p className="text-slate-700">
+                                                    Send an email at least <strong>1 day in advance</strong> with a proper reason.
+                                                </p>
+                                                <p className="text-slate-700 font-medium">Send it to both email IDs:</p>
+                                                <div className="flex flex-col gap-1 pl-1">
+                                                    <a
+                                                        href="mailto:tejaskpaisoftware@gmail.com"
+                                                        className="text-blue-600 hover:text-blue-700 font-semibold underline break-all"
+                                                    >
+                                                        tejaskpaisoftware@gmail.com
+                                                    </a>
+                                                    <a
+                                                        href="mailto:vijayghodadra8070@gmail.com"
+                                                        className="text-blue-600 hover:text-blue-700 font-semibold underline break-all"
+                                                    >
+                                                        vijayghodadra8070@gmail.com
+                                                    </a>
+                                                </div>
+                                                <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200/80 rounded-lg px-2.5 py-1.5 font-medium">
+                                                    Your leave is valid only after approval. Sending an email does not mean it is approved.
+                                                </p>
+                                            </div>
+
+                                            <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-xl p-3 space-y-0.5">
+                                                <div className="font-bold text-[11px] uppercase tracking-wide text-emerald-800">
+                                                    Daily Task Upload
+                                                </div>
+                                                <p className="text-emerald-950 font-medium">
+                                                    After completing your task, upload it on the portal every day.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     {/* Quick Tools & Shortcuts */}
                                     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
                                         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
