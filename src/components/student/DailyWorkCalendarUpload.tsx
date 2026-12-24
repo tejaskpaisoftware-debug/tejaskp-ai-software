@@ -216,10 +216,10 @@ export default function DailyWorkCalendarUpload() {
                         type="button"
                         disabled={uploading || !selectedFile}
                         onClick={handleUpload}
-                        className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
                     >
                         <UploadCloud className="w-4 h-4" />
-                        <span>{uploading ? "Uploading..." : `Upload File for ${selectedDate}`}</span>
+                        <span>{uploading ? "Uploading..." : "Upload Your Daily Task"}</span>
                     </button>
 
                     {feedback && (
