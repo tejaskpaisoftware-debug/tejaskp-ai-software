@@ -18,7 +18,7 @@ import {
     setNotificationSoundMuted,
 } from "@/lib/notification-sound";
 
-const StudentSubmissionsPage = dynamic(() => import("./submissions/page"), { ssr: false });
+const DailyWorkCalendarUpload = dynamic(() => import("@/components/student/DailyWorkCalendarUpload"), { ssr: false });
 const MeetingSection = dynamic(() => import("@/components/common/MeetingSection"), { ssr: false });
 const ProfileSection = dynamic(() => import("@/components/student/ProfileSection"), { ssr: false });
 
@@ -55,7 +55,7 @@ export default function StudentDashboard() {
     const [user, setUser] = useState<StudentUser | null>(null);
     const router = useRouter();
 
-    const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'leaves' | 'documents' | 'submissions' | 'meetings' | 'profile'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'leaves' | 'documents' | 'meetings' | 'profile'>('overview');
     const [showCheckInPrompt, setShowCheckInPrompt] = useState(false);
     const [todayRecord, setTodayRecord] = useState<any>(null);
     const [isCheckingIn, setIsCheckingIn] = useState(false);
@@ -493,7 +493,6 @@ export default function StudentDashboard() {
                             { id: 'attendance', label: 'Attendance', icon: Clock },
                             { id: 'leaves', label: 'Leaves', icon: Calendar },
                             { id: 'documents', label: 'Documents', icon: FileText },
-                            { id: 'submissions', label: 'Tasks', icon: ClipboardList },
                             { id: 'meetings', label: 'Meetings', icon: Video },
                             { id: 'profile', label: 'My Profile', icon: User },
                         ].map(tab => {
@@ -598,8 +597,11 @@ export default function StudentDashboard() {
                                     </div>
                                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                                         <span>Tasks & Reports</span>
-                                        <button onClick={() => setActiveTab('submissions')} className="font-bold text-amber-600 hover:underline">
-                                            Submit Now →
+                                        <button
+                                            onClick={() => document.getElementById('daily-upload-calendar')?.scrollIntoView({ behavior: 'smooth' })}
+                                            className="font-bold text-amber-600 hover:underline cursor-pointer"
+                                        >
+                                            Upload File →
                                         </button>
                                     </div>
                                 </div>
@@ -616,12 +618,11 @@ export default function StudentDashboard() {
 
                                     {/* Today's Assigned Daily Tasks & PDFs */}
                                     {user && (
-                                        <DailyTasksSection
-                                            userId={user.id}
-                                            compact
-                                            onViewAllClick={() => setActiveTab('submissions')}
-                                        />
+                                        <DailyTasksSection userId={user.id} />
                                     )}
+
+                                    {/* Mini Calendar + Multi-Format Daily Work Upload */}
+                                    {user && <DailyWorkCalendarUpload />}
                                 </div>
 
                                 {/* Right Column: Important Notice & Quick Hub (1 col) */}
@@ -782,14 +783,6 @@ export default function StudentDashboard() {
                         <DocumentsSection userId={user.id} createdAt={user.createdAt} />
                     )}
 
-                    {/* TAB 5: SUBMISSIONS & TASKS */}
-                    {activeTab === 'submissions' && (
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-                            {user && <DailyTasksSection userId={user.id} />}
-                            <StudentSubmissionsPage />
-                        </motion.div>
-                    )}
-
                     {/* TAB 6: MEETINGS */}
                     {activeTab === 'meetings' && user && (
                         <MeetingSection userId={user.id} userName={user.name} />
@@ -824,7 +817,7 @@ export default function StudentDashboard() {
             <div className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-2.5 flex justify-between items-center md:hidden z-50 shadow-lg">
                 <NavButton active={activeTab === 'overview'} onClick={() => setActiveTab('overview')} icon={<Home size={18} />} label="Home" />
                 <NavButton active={activeTab === 'attendance'} onClick={() => setActiveTab('attendance')} icon={<Clock size={18} />} label="Attend" />
-                <NavButton active={activeTab === 'submissions'} onClick={() => setActiveTab('submissions')} icon={<ClipboardList size={18} />} label="Tasks" />
+                <NavButton active={activeTab === 'leaves'} onClick={() => setActiveTab('leaves')} icon={<Calendar size={18} />} label="Leaves" />
                 <NavButton active={activeTab === 'documents'} onClick={() => setActiveTab('documents')} icon={<FileText size={18} />} label="Docs" />
                 <NavButton active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} icon={<User size={18} />} label="Profile" />
                 <button onClick={() => router.push('/dashboard/student/ai')} className="flex flex-col items-center gap-0.5 text-amber-600 font-bold">

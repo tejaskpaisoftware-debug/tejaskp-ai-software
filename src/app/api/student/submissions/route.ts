@@ -65,14 +65,25 @@ export async function POST(request: Request) {
 
     try {
         const formData = await request.formData();
+        const rawGeneric = (formData as any).get("file");
         const rawPdf = (formData as any).get("pdf");
         const rawExcel = (formData as any).get("excel");
-        const pdfFile = rawPdf && typeof rawPdf !== "string" && rawPdf.size > 0 ? (rawPdf as File) : null;
-        const excelFile = rawExcel && typeof rawExcel !== "string" && rawExcel.size > 0 ? (rawExcel as File) : null;
+        const genericFile = rawGeneric && typeof rawGeneric !== "string" && rawGeneric.size > 0 ? (rawGeneric as File) : null;
+        let pdfFile = rawPdf && typeof rawPdf !== "string" && rawPdf.size > 0 ? (rawPdf as File) : null;
+        let excelFile = rawExcel && typeof rawExcel !== "string" && rawExcel.size > 0 ? (rawExcel as File) : null;
         const weekDate = (formData as any).get("weekDate") as string || getMonday(new Date());
 
+        if (genericFile) {
+            const ext = path.extname(genericFile.name).toLowerCase();
+            if ([".xls", ".xlsx", ".csv"].includes(ext)) {
+                excelFile = genericFile;
+            } else {
+                pdfFile = genericFile;
+            }
+        }
+
         if (!pdfFile && !excelFile) {
-            return NextResponse.json({ success: false, error: "Please upload at least one file (PDF or Excel)." }, { status: 400 });
+            return NextResponse.json({ success: false, error: "Please upload a file (PDF, DOC, PPT, or Excel)." }, { status: 400 });
         }
 
         // --- Deadline Check ---
