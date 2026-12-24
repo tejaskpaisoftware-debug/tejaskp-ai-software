@@ -15,6 +15,7 @@ import {
     BookOpen,
     AlertCircle,
 } from "lucide-react";
+import { CYBER_LAB_MANUALS, detectCyberManualLevel, isCyberSecurityTask } from "@/lib/cyber-lab-manuals";
 
 interface FirstDayStarterPdf {
     id: string;
@@ -230,6 +231,13 @@ export default function DailyTasksSection({
 
     const handleDownloadBriefPdf = async (task: AssignedTask) => {
         try {
+            const safeName = task.title.replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
+            if (isCyberSecurityTask(task.title, task.projectName)) {
+                const level = detectCyberManualLevel(task.title, task.projectName);
+                const { generateCyberLabManualPdf } = await import("@/lib/cyber-pdf-generator");
+                await generateCyberLabManualPdf(CYBER_LAB_MANUALS[level], task.deadline || todayStr, safeName);
+                return;
+            }
             const jsPDF = (await import("jspdf")).default;
             const doc = new jsPDF({ unit: "mm", format: "a4" });
             const pageW = 210;
@@ -682,7 +690,6 @@ export default function DailyTasksSection({
                 doc.text(`Page ${p} of ${totalPages}`, marginX + contentW, pageH - 8.5, { align: "right" });
             }
 
-            const safeName = task.title.replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
             doc.save(`${safeName}_Brief.pdf`);
         } catch (err) {
             console.error("Brief PDF generation failed:", err);
