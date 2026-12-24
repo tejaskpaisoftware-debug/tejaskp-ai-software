@@ -457,8 +457,8 @@ export default function DailyTasksSection({
                                                     Current Task
                                                 </span>
                                             )}
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 uppercase">
-                                                {task.projectName || "Daily Task"}
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 uppercase">
+                                                {(task.projectName || "Daily Task").replace(/^Track\s*-\s*(?:Level\s*\d+[^-]*|Final\s*Output)\s*-\s*/i, "")}
                                             </span>
                                             <span
                                                 className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
@@ -469,8 +469,8 @@ export default function DailyTasksSection({
                                             </span>
                                         </div>
 
-                                        <h4 className="font-bold text-slate-900 text-sm leading-snug pt-0.5">
-                                            {task.title}
+                                        <h4 className="font-semibold text-slate-900 text-sm leading-snug pt-0.5">
+                                            {task.title.replace(/^(?:Level\s*\d+|Final\s*Output)(?:\s*\([^)]*\))?\s*:\s*/i, "")}
                                         </h4>
                                     </div>
 
@@ -542,54 +542,50 @@ export default function DailyTasksSection({
                                     </div>
                                 )}
 
-                                {/* Step 1 & Step 2 Action Cards: Download Daily Task PDF + Blue Upload Button */}
-                                <div className="mt-3 pt-3 border-t border-slate-200/70 space-y-2.5">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {/* Step 1 & Step 2 Action Cards: Compact Download Daily Task PDF + Blue Upload Button */}
+                                <div className="mt-2.5 pt-2.5 border-t border-slate-200/70">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         <button
                                             type="button"
                                             onClick={() => handleDownloadBriefPdf(task)}
-                                            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-all cursor-pointer group"
+                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition-all cursor-pointer"
                                         >
-                                            <div className="flex items-center gap-2.5 min-w-0 text-left">
-                                                <div className="w-9 h-9 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
-                                                    <Download className="w-4 h-4" />
+                                            <div className="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                                                <Download className="w-3.5 h-3.5" />
+                                            </div>
+                                            <div className="min-w-0 text-left">
+                                                <div className="text-xs font-semibold text-white truncate">
+                                                    Download Daily Task PDF
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <div className="text-xs font-extrabold tracking-wide text-white truncate">
-                                                        Download Daily Task PDF
-                                                    </div>
-                                                    <div className="text-[10px] text-amber-300 font-medium truncate">
-                                                        Step 1: Open Practical Guide &amp; Code
-                                                    </div>
+                                                <div className="text-[10px] text-amber-300 font-normal truncate">
+                                                    Step 1: Open Practical Guide &amp; Code
                                                 </div>
                                             </div>
                                         </button>
 
                                         {task.status !== "DONE" && (
-                                            <label className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all cursor-pointer">
+                                            <label className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all cursor-pointer">
                                                 <input
                                                     type="file"
                                                     accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                                                     className="hidden"
                                                     onChange={(e) => handleProofFileSelect(task.id, e.target.files?.[0] || null)}
                                                 />
-                                                <div className="flex items-center gap-2.5 min-w-0 text-left">
-                                                    <div className="w-9 h-9 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
-                                                        <UploadCloud className="w-4 h-4" />
+                                                <div className="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                                    <UploadCloud className="w-3.5 h-3.5" />
+                                                </div>
+                                                <div className="min-w-0 text-left">
+                                                    <div className="text-xs font-semibold text-white truncate">
+                                                        {updatingId === task.id
+                                                            ? "Uploading & Unlocking..."
+                                                            : "Upload Completed Task (PDF/PPT)"}
                                                     </div>
-                                                    <div className="min-w-0">
-                                                        <div className="text-xs font-extrabold tracking-wide text-white truncate">
-                                                            {updatingId === task.id
-                                                                ? "Uploading & Unlocking..."
-                                                                : "Upload Completed Task (PDF/PPT)"}
-                                                        </div>
-                                                        <div className="text-[10px] text-blue-100 font-medium truncate">
-                                                            {draft
-                                                                ? `Submitting: ${draft.fileName}`
-                                                                : proofUploaded
-                                                                ? "Proof uploaded — click to replace"
-                                                                : "Step 2: Auto-unlocks next task on upload"}
-                                                        </div>
+                                                    <div className="text-[10px] text-blue-100 font-normal truncate">
+                                                        {draft
+                                                            ? `Submitting: ${draft.fileName}`
+                                                            : proofUploaded
+                                                            ? "Proof uploaded — click to replace"
+                                                            : "Step 2: Auto-unlocks next task on upload"}
                                                     </div>
                                                 </div>
                                             </label>
