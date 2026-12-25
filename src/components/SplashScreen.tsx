@@ -40,22 +40,24 @@ export default function SplashScreen({ onComplete }: { onComplete: () => void })
                             transition={{ duration: 1.5, ease: "easeOut" }}
                             className="mb-8"
                         >
-                            <img src="/logo.jpg" alt="TEJASKP" className="w-32 h-32 mx-auto rounded-full border-2 border-gold-500 shadow-[0_0_30px_rgba(255,215,0,0.5)] object-cover" />
+                            <img src="/logo.jpg" alt="TEJASKP" className="w-28 h-28 sm:w-32 sm:h-32 mx-auto rounded-full border-2 border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.45)] object-cover" />
                         </motion.div>
 
                         <motion.h1
-                            className="text-4xl md:text-6xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300 drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]"
+                            className="px-4 text-3xl sm:text-4xl md:text-6xl font-bold tracking-widest text-slate-900 drop-shadow-xs"
                             initial={{ y: 20, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             transition={{ delay: 0.5, duration: 1 }}
                         >
                             WELCOME TO
                             <br />
-                            <span className="text-5xl md:text-7xl mt-2 block">TEJASKP AI SOFTWARE</span>
+                            <span className="text-4xl sm:text-5xl md:text-7xl mt-2 block bg-gradient-to-r from-slate-900 via-amber-600 to-slate-900 bg-clip-text text-transparent">
+                                TEJASKP AI SOFTWARE
+                            </span>
                         </motion.h1>
 
                         <motion.p
-                            className="text-lg md:text-2xl text-gold-200 tracking-[0.5em] font-light"
+                            className="text-base sm:text-lg md:text-2xl text-amber-700 tracking-[0.4em] font-semibold"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 1.5, duration: 1 }}
