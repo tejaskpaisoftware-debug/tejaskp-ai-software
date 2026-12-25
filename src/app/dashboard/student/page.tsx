@@ -63,6 +63,7 @@ export default function StudentDashboard() {
     const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
     const [soundMuted, setSoundMuted] = useState(false);
     const [liveToast, setLiveToast] = useState<{ title: string; message: string } | null>(null);
+    const [taskRefreshKey, setTaskRefreshKey] = useState(0);
     const seenNotifIdsRef = useRef<Set<string>>(new Set());
     const initialNotifLoadRef = useRef(true);
 
@@ -618,11 +619,15 @@ export default function StudentDashboard() {
 
                                     {/* Today's Assigned Daily Tasks & PDFs */}
                                     {user && (
-                                        <DailyTasksSection userId={user.id} />
+                                        <DailyTasksSection key={taskRefreshKey} userId={user.id} />
                                     )}
 
                                     {/* Mini Calendar + Multi-Format Daily Work Upload */}
-                                    {user && <DailyWorkCalendarUpload />}
+                                    {user && (
+                                        <DailyWorkCalendarUpload
+                                            onTaskUploaded={() => setTaskRefreshKey((k) => k + 1)}
+                                        />
+                                    )}
                                 </div>
 
                                 {/* Right Column: Important Notice & Quick Hub (1 col) */}

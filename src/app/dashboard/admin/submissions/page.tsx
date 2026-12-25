@@ -9,8 +9,9 @@ import * as XLSX from "xlsx"; // Import XLSX
 export default function AdminSubmissionsPage() {
     const [weekDate, setWeekDate] = useState("");
     const [report, setReport] = useState<any[]>([]);
+    const [history, setHistory] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(false);
-    const [filter, setFilter] = useState("ALL"); // ALL, SUBMITTED, PENDING
+    const [filter, setFilter] = useState("ALL"); // ALL, SUBMITTED, PENDING, HISTORY
     const [searchTerm, setSearchTerm] = useState("");
 
     // Modal State
@@ -34,7 +35,8 @@ export default function AdminSubmissionsPage() {
             const res = await fetch(`/api/admin/submissions?date=${date}`);
             const data = await res.json();
             if (data.success) {
-                setReport(data.report);
+                setReport(data.report || []);
+                setHistory(data.history || []);
             }
         } catch (error) {
             console.error(error);
@@ -100,6 +102,18 @@ export default function AdminSubmissionsPage() {
             (item.course || "").toLowerCase().includes(lowerTerm);
 
         return matchesFilter && matchesSearch;
+    });
+
+    const filteredHistory = history.filter((item) => {
+        const lowerTerm = searchTerm.toLowerCase();
+        return (
+            (item.name || "").toLowerCase().includes(lowerTerm) ||
+            (item.employeeId || "").toLowerCase().includes(lowerTerm) ||
+            (item.mobile || "").includes(lowerTerm) ||
+            (item.domain || "").toLowerCase().includes(lowerTerm) ||
+            (item.fileName || "").toLowerCase().includes(lowerTerm) ||
+            (item.submittedDate || "").includes(lowerTerm)
+        );
     });
 
     const stats = {
@@ -250,17 +264,17 @@ export default function AdminSubmissionsPage() {
 
             {/* Filter Tabs & Search */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex gap-2">
-                    {["ALL", "SUBMITTED", "PENDING"].map(f => (
+                <div className="flex flex-wrap gap-2">
+                    {["ALL", "SUBMITTED", "PENDING", "HISTORY"].map(f => (
                         <button
                             key={f}
                             onClick={() => setFilter(f)}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${filter === f
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border cursor-pointer ${filter === f
                                 ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20 font-bold"
                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
                                 }`}
                         >
-                            {f.charAt(0) + f.slice(1).toLowerCase()}
+                            {f === "HISTORY" ? `History (${history.length})` : f.charAt(0) + f.slice(1).toLowerCase()}
                         </button>
                     ))}
                 </div>
@@ -345,6 +359,83 @@ export default function AdminSubmissionsPage() {
             >
                 {isLoading ? (
                     <div className="p-12 text-center text-slate-400 text-xs">Loading data...</div>
+                ) : filter === "HISTORY" ? (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold tracking-wider">
+                                <tr>
+                                    <th className="px-5 py-3.5 font-bold">Intern Name</th>
+                                    <th className="px-5 py-3.5 font-bold">Intern ID</th>
+                                    <th className="px-5 py-3.5 font-bold">Domain</th>
+                                    <th className="px-5 py-3.5 font-bold">Task Date</th>
+                                    <th className="px-5 py-3.5 font-bold">File Submitted</th>
+                                    <th className="px-5 py-3.5 font-bold">Submitted Time</th>
+                                    <th className="px-5 py-3.5 font-bold">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {filteredHistory.map((item) => (
+                                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                                        <td className="px-5 py-3.5">
+                                            <a href={`/dashboard/admin/users/${item.userId}`} className="block group">
+                                                <div className="font-semibold text-slate-900 group-hover:text-amber-700 transition-colors text-sm">{item.name}</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">{item.mobile}</div>
+                                            </a>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                                {item.employeeId}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                                                {item.domain}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5 font-semibold text-slate-700">
+                                            {item.submittedDate}
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="font-medium text-slate-800 truncate max-w-[160px]" title={item.fileName}>
+                                                    {item.fileName}
+                                                </span>
+                                                {item.pdfPath && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleViewPdf(item.pdfPath)}
+                                                        className="text-[11px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded border border-amber-200 font-semibold hover:bg-amber-100 cursor-pointer"
+                                                    >
+                                                        👁 View
+                                                    </button>
+                                                )}
+                                                {item.excelPath && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleViewExcel(item.excelPath)}
+                                                        className="text-[11px] bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200 font-semibold hover:bg-emerald-100 cursor-pointer"
+                                                    >
+                                                        📊 View XLS
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-3.5 text-[11px] text-slate-500">
+                                            {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '-'}
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getStatusColor(item.status)}`}>
+                                                {item.status.replace('_', ' ')}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {filteredHistory.length === 0 && (
+                            <div className="p-8 text-center text-slate-400 text-xs">No task submission history found.</div>
+                        )}
+                    </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">

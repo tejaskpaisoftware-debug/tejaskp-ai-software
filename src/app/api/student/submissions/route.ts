@@ -4,6 +4,7 @@ import { jwtVerify } from 'jose';
 import { cookies, headers } from 'next/headers';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { unlockNextSequentialTask } from '@/lib/sequential-task-service';
 
 // Helper: Get Auth User
 async function getAuthUser() {
@@ -119,7 +120,20 @@ export async function POST(request: Request) {
         const userId = user.userId as string;
 
         // Verify User Exists (Fix for FK Violation after DB Reset)
-        const dbUser = await prisma.user.findUnique({ where: { id: userId } });
+        const dbUser = await prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                status: true,
+                department: true,
+                course: true,
+                joiningDate: true,
+                createdAt: true,
+            },
+        });
         if (!dbUser) {
             return NextResponse.json({ success: false, error: "Session expired. Please logout and login again." }, { status: 401 });
         }
@@ -127,7 +141,8 @@ export async function POST(request: Request) {
         const saveUploadedFile = async (file: File, prefix: string, fallbackExt: string): Promise<string> => {
             const buffer = Buffer.from(await file.arrayBuffer());
             const ext = path.extname(file.name) || fallbackExt;
-            const fileName = `${prefix}_${Date.now()}${ext}`;
+            const base = path.basename(file.name, ext).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 40) || prefix;
+            const fileName = `${base}_${Date.now()}${ext}`;
 
             if (!process.env.VERCEL) {
                 try {
@@ -141,7 +156,8 @@ export async function POST(request: Request) {
             }
 
             const mimeType = file.type || (fallbackExt === ".pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-            return `data:${mimeType};base64,${buffer.toString("base64")}`;
+            const safeOrigName = encodeURIComponent(file.name);
+            return `data:${mimeType};name=${safeOrigName};base64,${buffer.toString("base64")}`;
         };
 
         const relPdfPath = pdfFile ? await saveUploadedFile(pdfFile, "doc", ".pdf") : null;
@@ -158,7 +174,49 @@ export async function POST(request: Request) {
             }
         });
 
-        return NextResponse.json({ success: true, submission });
+        // Automatically complete active track task & unlock the next sequential task + new PDF
+        let nextTaskUnlocked = false;
+        let unlockedTaskTitle: string | null = null;
+        let trackCompleted = false;
+
+        try {
+            const activeTask = await prisma.task.findFirst({
+                where: { assignedToId: userId, status: { not: "DONE" } },
+                orderBy: { createdAt: "desc" },
+                select: { id: true, title: true, projectName: true },
+            });
+
+            if (activeTask) {
+                const uploadedName = pdfFile?.name || excelFile?.name || "Daily Task";
+                await prisma.task.update({
+                    where: { id: activeTask.id },
+                    data: {
+                        status: "DONE",
+                        history: {
+                            create: {
+                                change: `Completed via Daily Task Upload (${uploadedName})`,
+                                updatedBy: dbUser.name || "Intern",
+                            },
+                        },
+                    },
+                });
+
+                const unlockRes = await unlockNextSequentialTask(dbUser, activeTask);
+                nextTaskUnlocked = Boolean(unlockRes.unlocked);
+                unlockedTaskTitle = unlockRes.nextTask?.title || null;
+                trackCompleted = Boolean(unlockRes.trackCompleted);
+            }
+        } catch (unlockErr) {
+            console.warn("Sequential task auto-unlock skipped:", unlockErr);
+        }
+
+        return NextResponse.json({
+            success: true,
+            submission,
+            nextTaskUnlocked,
+            unlockedTaskTitle,
+            trackCompleted,
+        });
 
     } catch (error: any) {
         console.error("Submission Error:", error);

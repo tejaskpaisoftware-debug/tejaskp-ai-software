@@ -74,7 +74,57 @@ export async function GET(request: Request) {
         // Sort by Name
         report.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
-        return NextResponse.json({ success: true, report });
+        // 4. Full Submission History (all dates, newest first)
+        const allSubmissions = await prisma.submission.findMany({
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        mobile: true,
+                        employeeId: true,
+                        department: true,
+                        course: true,
+                    },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 300,
+        });
+
+        const extractFileName = (filePath?: string | null): string => {
+            if (!filePath) return "Submitted File";
+            if (filePath.startsWith("data:")) {
+                const m = filePath.match(/;name=([^;]+);/);
+                if (m) {
+                    try {
+                        return decodeURIComponent(m[1]);
+                    } catch {
+                        return m[1];
+                    }
+                }
+                return "Uploaded Document";
+            }
+            const base = filePath.split("/").pop() || "Submitted File";
+            return base.replace(/_\d+(\.[^.]+)$/, "$1");
+        };
+
+        const history = allSubmissions.map((s) => ({
+            id: s.id,
+            userId: s.userId,
+            employeeId: s.user?.employeeId || s.userId.slice(0, 8).toUpperCase(),
+            name: s.user?.name || "Intern",
+            mobile: s.user?.mobile || "",
+            domain: s.user?.department || s.user?.course || "Unassigned",
+            submittedDate: s.weekStartDate,
+            submittedAt: s.submittedAt,
+            status: s.status,
+            pdfPath: s.pdfPath,
+            excelPath: s.excelPath,
+            fileName: extractFileName(s.pdfPath || s.excelPath),
+        }));
+
+        return NextResponse.json({ success: true, report, history });
 
     } catch (error: any) {
         console.error("Admin Submission Report Error:", error);

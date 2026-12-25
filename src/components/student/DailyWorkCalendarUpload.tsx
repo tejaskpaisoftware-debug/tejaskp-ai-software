@@ -19,7 +19,28 @@ function toIsoDate(d: Date): string {
     return `${y}-${m}-${day}`;
 }
 
-export default function DailyWorkCalendarUpload() {
+function extractFileName(filePath?: string | null): string {
+    if (!filePath) return "Submitted File";
+    if (filePath.startsWith("data:")) {
+        const m = filePath.match(/;name=([^;]+);/);
+        if (m) {
+            try {
+                return decodeURIComponent(m[1]);
+            } catch {
+                return m[1];
+            }
+        }
+        return "Uploaded Document";
+    }
+    const base = filePath.split("/").pop() || "Submitted File";
+    return base.replace(/_\d+(\.[^.]+)$/, "$1");
+}
+
+interface DailyWorkCalendarUploadProps {
+    onTaskUploaded?: () => void;
+}
+
+export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCalendarUploadProps) {
     const today = new Date();
     const [viewMonth, setViewMonth] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), 1));
     const [selectedDate, setSelectedDate] = useState<string>(toIsoDate(today));
@@ -69,8 +90,17 @@ export default function DailyWorkCalendarUpload() {
             const data = await res.json();
             if (res.ok && data.success) {
                 setSelectedFile(null);
-                setFeedback({ type: "success", text: `Uploaded for ${selectedDate} successfully!` });
+                if (data.nextTaskUnlocked && data.unlockedTaskTitle) {
+                    const cleanNext = String(data.unlockedTaskTitle).replace(/^(?:Level\s*\d+|Final\s*Output)(?:\s*\([^)]*\))?\s*:\s*/i, "");
+                    setFeedback({
+                        type: "success",
+                        text: `Uploaded for ${selectedDate}! Next task unlocked: ${cleanNext}`,
+                    });
+                } else {
+                    setFeedback({ type: "success", text: `Uploaded for ${selectedDate} successfully!` });
+                }
                 await fetchSubmissions();
+                onTaskUploaded?.();
             } else {
                 setFeedback({ type: "error", text: data.error || "Upload failed." });
             }
@@ -239,37 +269,38 @@ export default function DailyWorkCalendarUpload() {
                         </div>
                     )}
 
-                    {/* Uploaded Files for Selected Date */}
+                    {/* Submission History (No Download Button — Date & File Name Only) */}
                     <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
                         <div className="text-[11px] font-semibold text-slate-600">
-                            Uploads on {selectedDate} ({dateSubmissions.length})
+                            Submission History on {selectedDate} ({dateSubmissions.length})
                         </div>
                         {dateSubmissions.length === 0 ? (
                             <p className="text-[11px] text-slate-400 italic">No files uploaded for this date yet.</p>
                         ) : (
                             <div className="space-y-1.5">
                                 {dateSubmissions.map((sub) => {
-                                    const fileHref = sub.pdfPath || sub.excelPath || "";
+                                    const fileName = extractFileName(sub.pdfPath || sub.excelPath);
                                     return (
                                         <div
                                             key={sub.id}
-                                            className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                                            className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs"
                                         >
                                             <div className="flex items-center gap-2 min-w-0">
                                                 <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                                <span className="font-medium text-slate-700 truncate">
-                                                    Uploaded on {new Date(sub.submittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                                                </span>
+                                                <div className="min-w-0">
+                                                    <div className="font-semibold text-slate-800 truncate">{fileName}</div>
+                                                    <div className="text-[10px] text-slate-500">
+                                                        Submitted on {sub.weekStartDate} at{" "}
+                                                        {new Date(sub.submittedAt).toLocaleTimeString([], {
+                                                            hour: "2-digit",
+                                                            minute: "2-digit",
+                                                        })}
+                                                    </div>
+                                                </div>
                                             </div>
-                                            {fileHref && (
-                                                <a
-                                                    href={fileHref}
-                                                    download={`work_${sub.weekStartDate}`}
-                                                    className="text-[11px] font-semibold text-blue-600 hover:underline shrink-0"
-                                                >
-                                                    Download
-                                                </a>
-                                            )}
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
+                                                SUBMITTED
+                                            </span>
                                         </div>
                                     );
                                 })}
