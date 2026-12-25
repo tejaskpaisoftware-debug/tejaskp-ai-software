@@ -565,6 +565,8 @@ function parseLevelFromProjectName(projectName?: string | null): number {
     if (!projectName) return 0;
     const m = projectName.match(/Level\s*(\d+)/i);
     if (m) return Number(m[1]);
+    const dayMatch = projectName.match(/Day\s*(\d+)/i);
+    if (dayMatch) return Number(dayMatch[1]);
     if (/Final Output/i.test(projectName)) return 4;
     return 0;
 }
@@ -613,6 +615,36 @@ export async function ensureFirstTaskForIntern(user: InternUserLite) {
                     where: { id: activeTask.id },
                     data: { title: updatedSpec.title, description: updatedSpec.description },
                 });
+            }
+        } else if (!activeTask) {
+            // Intern finished an older/previous task and currently has Active (0):
+            // Ensure their next uncompleted Sequential Track level is assigned immediately!
+            const doneTrackCount = await prisma.task.count({
+                where: { assignedToId: user.id, projectName: { startsWith: "Track -" } },
+            });
+            const nextLevelNum = doneTrackCount + 1;
+            if (nextLevelNum <= track.length) {
+                const nextSpec = track.find((t) => t.level === nextLevelNum);
+                if (nextSpec) {
+                    const created = await prisma.task.create({
+                        data: {
+                            title: nextSpec.title,
+                            description: nextSpec.description,
+                            projectName: `Track - ${nextSpec.levelLabel} - ${domainLabel}`,
+                            priority: nextSpec.priority,
+                            deadline: getISTDateString(),
+                            assignedToId: user.id,
+                            status: "TODO",
+                            history: {
+                                create: {
+                                    change: `Assigned ${nextSpec.levelLabel} (${domainLabel})`,
+                                    updatedBy: "Track Progression System",
+                                },
+                            },
+                        },
+                    });
+                    return { assigned: true, task: created, level: nextLevelNum, domain: domainLabel };
+                }
             }
         }
         return { assigned: false, reason: "Intern already has assigned task(s)" };
@@ -679,8 +711,11 @@ export async function unlockNextSequentialTask(user: InternUserLite, completedTa
     const domainLabel = getDomainLabel(domainKey);
     const track = SEQUENTIAL_TRACKS[domainKey];
 
-    const completedLevel = parseLevelFromProjectName(completedTask.projectName) || parseLevelFromProjectName(completedTask.title);
-    const nextLevelNum = completedLevel > 0 ? completedLevel + 1 : 0;
+    const isTrackTask = Boolean(completedTask.projectName?.startsWith("Track -"));
+    const completedLevel = isTrackTask
+        ? parseLevelFromProjectName(completedTask.projectName) || parseLevelFromProjectName(completedTask.title)
+        : 0;
+    const nextLevelNum = isTrackTask ? (completedLevel > 0 ? completedLevel + 1 : 0) : 1;
 
     if (nextLevelNum <= 1 || nextLevelNum > track.length) {
         if (completedLevel >= track.length) {
