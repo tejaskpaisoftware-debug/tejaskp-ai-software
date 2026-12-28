@@ -610,10 +610,20 @@ export async function ensureFirstTaskForIntern(user: InternUserLite) {
         if (activeTask && activeTask.projectName?.startsWith("Track -")) {
             const lvl = parseLevelFromProjectName(activeTask.projectName) || parseLevelFromProjectName(activeTask.title) || 1;
             const updatedSpec = track.find((t) => t.level === lvl);
-            if (updatedSpec && (activeTask.title !== updatedSpec.title || !activeTask.description?.includes("COMMANDS / QUERIES REFERENCE"))) {
+            const expectedProjectName = updatedSpec ? `Track - ${updatedSpec.levelLabel} - ${domainLabel}` : activeTask.projectName;
+            if (
+                updatedSpec &&
+                (activeTask.title !== updatedSpec.title ||
+                    activeTask.projectName !== expectedProjectName ||
+                    !activeTask.description?.includes("COMMANDS / QUERIES REFERENCE"))
+            ) {
                 await prisma.task.update({
                     where: { id: activeTask.id },
-                    data: { title: updatedSpec.title, description: updatedSpec.description },
+                    data: {
+                        title: updatedSpec.title,
+                        description: updatedSpec.description,
+                        projectName: expectedProjectName,
+                    },
                 });
             }
         } else if (!activeTask) {

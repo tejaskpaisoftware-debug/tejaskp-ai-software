@@ -61,14 +61,77 @@ export const SUPPORTED_DOMAINS: DomainInfo[] = [
 
 /**
  * Matches an intern's free-text department/course string to one of the 4 standard domains.
+ * Uses word-boundary matching for short tokens (ai, ml, bi, sql, web, aws, nlp)
+ * so words like "daily", "details", "domain", or "html" never mis-match AI/ML Python.
  */
 export function matchDomainKey(department?: string | null, course?: string | null): DomainKey {
     const combined = `${department || ""} ${course || ""}`.toLowerCase();
-    for (const domain of SUPPORTED_DOMAINS) {
-        if (domain.keywords.some((kw) => combined.includes(kw))) {
-            return domain.key;
-        }
+
+    const hasWord = (w: string) => new RegExp(`\\b${w}\\b`, "i").test(combined);
+
+    // 1. Cyber Security / Cloud Computing
+    if (
+        combined.includes("cyber") ||
+        combined.includes("security") ||
+        combined.includes("cloud") ||
+        combined.includes("cloude") ||
+        combined.includes("devops") ||
+        combined.includes("ethical") ||
+        combined.includes("linux") ||
+        combined.includes("nmap") ||
+        hasWord("aws") ||
+        hasWord("azure")
+    ) {
+        return "CYBER_CLOUD";
     }
+
+    // 2. Data Analysis
+    if (
+        combined.includes("data analy") ||
+        combined.includes("analytics") ||
+        combined.includes("power bi") ||
+        combined.includes("powerbi") ||
+        combined.includes("tableau") ||
+        combined.includes("excel") ||
+        hasWord("data") ||
+        hasWord("sql") ||
+        hasWord("bi")
+    ) {
+        return "DATA_ANALYSIS";
+    }
+
+    // 3. AI/ML Python
+    if (
+        combined.includes("python") ||
+        combined.includes("machine learning") ||
+        combined.includes("deep learning") ||
+        combined.includes("artificial") ||
+        combined.includes("genai") ||
+        combined.includes("ai/ml") ||
+        hasWord("ai") ||
+        hasWord("ml") ||
+        hasWord("nlp")
+    ) {
+        return "AIML_PYTHON";
+    }
+
+    // 4. Web Development
+    if (
+        hasWord("web") ||
+        combined.includes("full stack") ||
+        combined.includes("fullstack") ||
+        combined.includes("frontend") ||
+        combined.includes("backend") ||
+        combined.includes("react") ||
+        combined.includes("next") ||
+        hasWord("mern") ||
+        hasWord("html") ||
+        combined.includes("ui/ux") ||
+        combined.includes("software")
+    ) {
+        return "WEB_DEVELOPMENT";
+    }
+
     return "WEB_DEVELOPMENT";
 }
 
