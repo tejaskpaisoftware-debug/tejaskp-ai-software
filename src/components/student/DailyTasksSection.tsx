@@ -51,6 +51,7 @@ interface AssignedTask {
 interface DailyTasksSectionProps {
     userId: string;
     compact?: boolean;
+    embedded?: boolean;
     onViewAllClick?: () => void;
 }
 
@@ -69,6 +70,7 @@ const getAuthHeader = (): HeadersInit => {
 export default function DailyTasksSection({
     userId,
     compact = false,
+    embedded = false,
     onViewAllClick,
 }: DailyTasksSectionProps) {
     const [tasks, setTasks] = useState<AssignedTask[]>([]);
@@ -287,7 +289,7 @@ export default function DailyTasksSection({
     };
 
     return (
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+        <div className={embedded ? "p-6 space-y-4" : "bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4"}>
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
@@ -324,25 +326,19 @@ export default function DailyTasksSection({
                             View All ({tasks.length}) →
                         </button>
                     ) : (
-                        <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[11px] font-semibold">
-                            {(["ACTIVE", "ALL", "DONE"] as const).map((tab) => (
-                                <button
-                                    key={tab}
-                                    type="button"
-                                    onClick={() => setFilterTab(tab)}
-                                    className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                                        filterTab === tab
-                                            ? "bg-white text-slate-900 shadow-2xs font-bold"
-                                            : "text-slate-500 hover:text-slate-800"
-                                    }`}
-                                >
-                                    {tab === "ACTIVE"
-                                        ? `Active (${activeTasks.length})`
-                                        : tab === "DONE"
-                                        ? `Done (${completedTasks.length})`
-                                        : `All (${tasks.length})`}
-                                </button>
-                            ))}
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setFilterTab((prev) => (prev === "DONE" ? "ACTIVE" : "DONE"))}
+                                className={`px-3 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                                    filterTab === "DONE"
+                                        ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                                        : "bg-slate-100 text-slate-700 border-slate-200/80 hover:bg-slate-200/70"
+                                }`}
+                                title={filterTab === "DONE" ? "Back to current task" : "View completed tasks history"}
+                            >
+                                Done ({completedTasks.length})
+                            </button>
                         </div>
                     )}
                 </div>

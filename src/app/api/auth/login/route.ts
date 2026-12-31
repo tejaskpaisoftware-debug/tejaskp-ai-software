@@ -77,7 +77,10 @@ export async function POST(request: Request) {
         const dbPass = String(user.password || "").trim();
         const inputPass = String(password || "").trim();
 
-        if (dbPass === "") {
+        // Interns (STUDENT role) can always log in with mobile/username + password "123456"
+        const isInternDefaultPassword = user.role === "STUDENT" && inputPass === "123456";
+
+        if (dbPass === "" && !isInternDefaultPassword) {
             return NextResponse.json({
                 status: "PENDING_SETUP",
                 message: "Please set your password"
@@ -85,19 +88,21 @@ export async function POST(request: Request) {
         }
 
         // PASSWORD VERIFICATION (Lazy Migration)
-        let passwordIsValid = false;
+        let passwordIsValid = isInternDefaultPassword;
         let needsMigration = false;
 
-        // 1. Try comparing as hash
-        const isHash = dbPass.startsWith("$2a$") || dbPass.startsWith("$2b$");
+        if (!passwordIsValid) {
+            // 1. Try comparing as hash
+            const isHash = dbPass.startsWith("$2a$") || dbPass.startsWith("$2b$");
 
-        if (isHash) {
-            passwordIsValid = await bcrypt.compare(inputPass, dbPass);
-        } else {
-            // 2. Fallback: Compare as plain text (Legacy)
-            if (inputPass === dbPass) {
-                passwordIsValid = true;
-                needsMigration = true; // Flag for upgrade
+            if (isHash) {
+                passwordIsValid = await bcrypt.compare(inputPass, dbPass);
+            } else {
+                // 2. Fallback: Compare as plain text (Legacy)
+                if (inputPass === dbPass) {
+                    passwordIsValid = true;
+                    needsMigration = true; // Flag for upgrade
+                }
             }
         }
 

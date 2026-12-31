@@ -1364,11 +1364,10 @@ export default function UsersPage() {
                         )}
 
                         <div className="flex flex-wrap items-center gap-2 pb-2">
-                            {["ALL", "RECENT", "STUDENT", "ENDING_SOON", "TEAM_LEAD", "ADMIN"].map((role) => {
+                            {["ALL", "RECENT", "STUDENT", "TEAM_LEAD", "ADMIN"].map((role) => {
                                 const count = role === "ALL" ? domainScopedUsers.length :
                                     role === "RECENT" ? domainScopedUsers.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length :
-                                        role === "ENDING_SOON" ? endingSoonUsers.length :
-                                            domainScopedUsers.filter(u => u.role === role).length;
+                                        domainScopedUsers.filter(u => u.role === role).length;
 
                                 const isActive = activeRole === role;
 
@@ -1379,17 +1378,14 @@ export default function UsersPage() {
                                         className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                                             isActive
                                                 ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20"
-                                                : role === "ENDING_SOON" && count > 0
-                                                    ? "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
-                                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
                                         }`}
                                     >
                                         <span>
                                             {role === "ALL" ? "All Users" :
                                                 role === "RECENT" ? "Recently Added" :
                                                     role === "STUDENT" ? "Interns" :
-                                                        role === "ENDING_SOON" ? "Ending Soon (≤10d)" :
-                                                            role === "TEAM_LEAD" ? "Team Leads" : "Admins"}
+                                                        role === "TEAM_LEAD" ? "Team Leads" : "Admins"}
                                         </span>
                                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                                             isActive ? "bg-slate-950/20 text-slate-950" : "bg-slate-100 text-slate-500"
@@ -1468,6 +1464,24 @@ export default function UsersPage() {
                                     </>
                                 )}
                             </div>
+
+                            {/* Ending Soon Filter Button (next to Domain, white background) */}
+                            <button
+                                type="button"
+                                onClick={() => setActiveRole("ENDING_SOON")}
+                                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                                    activeRole === "ENDING_SOON"
+                                        ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                }`}
+                            >
+                                <span>Ending Soon (≤10d)</span>
+                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                                    activeRole === "ENDING_SOON" ? "bg-slate-950/20 text-slate-950" : "bg-slate-100 text-slate-500"
+                                }`}>
+                                    {endingSoonUsers.length}
+                                </span>
+                            </button>
                         </div>
 
                         {loading ? (

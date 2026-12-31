@@ -38,9 +38,10 @@ function extractFileName(filePath?: string | null): string {
 
 interface DailyWorkCalendarUploadProps {
     onTaskUploaded?: () => void;
+    embedded?: boolean;
 }
 
-export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCalendarUploadProps) {
+export default function DailyWorkCalendarUpload({ onTaskUploaded, embedded = false }: DailyWorkCalendarUploadProps) {
     const today = new Date();
     const [viewMonth, setViewMonth] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), 1));
     const [selectedDate, setSelectedDate] = useState<string>(toIsoDate(today));
@@ -50,7 +51,15 @@ export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCal
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
     const getAuthHeader = (): Record<string, string> => {
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        if (typeof window === "undefined") return {};
+        const userStr = sessionStorage.getItem("currentUser") || sessionStorage.getItem("user");
+        if (userStr) {
+            try {
+                const parsed = JSON.parse(userStr);
+                if (parsed?.token) return { Authorization: `Bearer ${parsed.token}` };
+            } catch {}
+        }
+        const token = localStorage.getItem("token");
         return token ? { Authorization: `Bearer ${token}` } : {};
     };
 
@@ -71,8 +80,22 @@ export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCal
     }, [fetchSubmissions]);
 
     const handleUpload = async () => {
+        if (dateSubmissions.length > 0) {
+            setFeedback({
+                type: "error",
+                text: `Task already uploaded for ${selectedDate}. Only 1 upload per day is allowed.`,
+            });
+            return;
+        }
         if (!selectedFile) {
             setFeedback({ type: "error", text: "Please choose a PDF, DOC, PPT, or Excel file first." });
+            return;
+        }
+        if (selectedFile.size > 4 * 1024 * 1024) {
+            setFeedback({
+                type: "error",
+                text: "File size exceeds 4 MB limit. Please compress your file and try again.",
+            });
             return;
         }
         setUploading(true);
@@ -87,7 +110,19 @@ export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCal
                 headers: getAuthHeader(),
                 body: fd,
             });
-            const data = await res.json();
+            const rawText = await res.text();
+            let data: any = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch {
+                data = {
+                    success: false,
+                    error:
+                        res.status === 413
+                            ? "File is too large for server upload (max 4 MB). Please compress and retry."
+                            : `Upload failed (HTTP ${res.status}). Please try again.`,
+                };
+            }
             if (res.ok && data.success) {
                 setSelectedFile(null);
                 if (data.nextTaskUnlocked && data.unlockedTaskTitle) {
@@ -120,12 +155,13 @@ export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCal
 
     const uploadedDates = new Set(submissions.map((s) => s.weekStartDate));
     const dateSubmissions = submissions.filter((s) => s.weekStartDate === selectedDate);
+    const hasUploadedSelectedDate = dateSubmissions.length > 0;
     const todayIso = toIsoDate(today);
 
     return (
         <div
             id="daily-upload-calendar"
-            className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-4"
+            className={embedded ? "p-6 space-y-4" : "bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-4"}
         >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div>
@@ -214,43 +250,52 @@ export default function DailyWorkCalendarUpload({ onTaskUploaded }: DailyWorkCal
 
                 {/* Upload Box & Selected Date Files */}
                 <div className="md:col-span-7 space-y-3">
-                    <label className="flex items-center justify-between gap-3 border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-xl px-3.5 py-3 cursor-pointer transition-colors">
-                        <input
-                            type="file"
-                            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv"
-                            className="hidden"
-                            onChange={(e) => {
-                                setSelectedFile(e.target.files?.[0] || null);
-                                setFeedback(null);
-                            }}
-                        />
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                                <UploadCloud className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                                <div className="text-xs font-semibold text-slate-800 truncate">
-                                    {selectedFile ? selectedFile.name : "Choose PDF, DOC, PPT or Excel file"}
-                                </div>
-                                <div className="text-[10px] text-slate-500">
-                                    Supports .pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .csv
-                                </div>
-                            </div>
+                    {hasUploadedSelectedDate ? (
+                        <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                            <span>Task already uploaded for {selectedDate}. Only 1 upload per day is allowed.</span>
                         </div>
-                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white text-blue-700 border border-blue-200 shrink-0">
-                            Browse
-                        </span>
-                    </label>
+                    ) : (
+                        <>
+                            <label className="flex items-center justify-between gap-3 border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-xl px-3.5 py-3 cursor-pointer transition-colors">
+                                <input
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        setSelectedFile(e.target.files?.[0] || null);
+                                        setFeedback(null);
+                                    }}
+                                />
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                        <UploadCloud className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-semibold text-slate-800 truncate">
+                                            {selectedFile ? selectedFile.name : "Choose PDF, DOC, PPT or Excel file"}
+                                        </div>
+                                        <div className="text-[10px] text-slate-500">
+                                            Supports .pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .csv (Max 4 MB)
+                                        </div>
+                                    </div>
+                                </div>
+                                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white text-blue-700 border border-blue-200 shrink-0">
+                                    Browse
+                                </span>
+                            </label>
 
-                    <button
-                        type="button"
-                        disabled={uploading || !selectedFile}
-                        onClick={handleUpload}
-                        className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
-                    >
-                        <UploadCloud className="w-4 h-4" />
-                        <span>{uploading ? "Uploading..." : "Upload Your Daily Task"}</span>
-                    </button>
+                            <button
+                                type="button"
+                                disabled={uploading || !selectedFile}
+                                onClick={handleUpload}
+                                className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:text-white text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+                            >
+                                <UploadCloud className="w-4 h-4" />
+                                <span>{uploading ? "Uploading..." : "Upload Your Daily Task"}</span>
+                            </button>
+                        </>
+                    )}
 
                     {feedback && (
                         <div

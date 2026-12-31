@@ -614,20 +614,19 @@ export default function StudentDashboard() {
                             {/* Two-Column Main Dashboard Layout */}
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                                {/* Left Column: Today's Daily Task, Official Documents Hub & Action Center (2 cols) */}
-                                <div className="lg:col-span-2 space-y-6">
-
-                                    {/* Today's Assigned Daily Tasks & PDFs */}
-                                    {user && (
-                                        <DailyTasksSection key={taskRefreshKey} userId={user.id} />
-                                    )}
-
-                                    {/* Mini Calendar + Multi-Format Daily Work Upload */}
-                                    {user && (
-                                        <DailyWorkCalendarUpload
-                                            onTaskUploaded={() => setTaskRefreshKey((k) => k + 1)}
-                                        />
-                                    )}
+                                {/* Left Column: Today's Daily Task & Daily Work Upload in One Container (2 cols) */}
+                                <div className="lg:col-span-2">
+                                    <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-200/80">
+                                        {user && (
+                                            <DailyTasksSection key={taskRefreshKey} userId={user.id} embedded />
+                                        )}
+                                        {user && (
+                                            <DailyWorkCalendarUpload
+                                                embedded
+                                                onTaskUploaded={() => setTaskRefreshKey((k) => k + 1)}
+                                            />
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Right Column: Important Notice & Quick Hub (1 col) */}
@@ -694,78 +693,6 @@ export default function StudentDashboard() {
                                                     After completing your task, upload it on the portal every day.
                                                 </p>
                                             </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Quick Tools & Shortcuts */}
-                                    <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
-                                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                            Quick Tools & Connect
-                                        </h3>
-                                        <div className="space-y-2.5">
-                                            <button
-                                                onClick={() => router.push('/dashboard/student/ai')}
-                                                className="w-full p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100/80 transition-colors text-left flex items-center justify-between"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
-                                                        <Bot className="w-4 h-4" />
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs font-bold text-slate-900">TEJASKP AI Tutor</div>
-                                                        <div className="text-[10px] text-amber-800">Ask coding & project doubts</div>
-                                                    </div>
-                                                </div>
-                                                <ArrowUpRight className="w-4 h-4 text-amber-700" />
-                                            </button>
-
-                                            <button
-                                                onClick={() => router.push('/dashboard/user/chat')}
-                                                className="w-full p-3 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/80 transition-colors text-left flex items-center justify-between"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold">
-                                                        <MessageCircle className="w-4 h-4" />
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs font-bold text-slate-900">Direct Team Chat</div>
-                                                        <div className="text-[10px] text-blue-800">Message lead & teammates</div>
-                                                    </div>
-                                                </div>
-                                                <ArrowUpRight className="w-4 h-4 text-blue-700" />
-                                            </button>
-
-                                            <button
-                                                onClick={() => setActiveTab('meetings')}
-                                                className="w-full p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/80 transition-colors text-left flex items-center justify-between"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
-                                                        <Video className="w-4 h-4" />
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs font-bold text-slate-900">Online Meetings</div>
-                                                        <div className="text-[10px] text-emerald-800">Daily standup & mentoring</div>
-                                                    </div>
-                                                </div>
-                                                <ArrowUpRight className="w-4 h-4 text-emerald-700" />
-                                            </button>
-
-                                            <button
-                                                onClick={() => router.push('/dashboard/student/games')}
-                                                className="w-full p-3 rounded-xl border border-purple-200 bg-purple-50/60 hover:bg-purple-100/80 transition-colors text-left flex items-center justify-between"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold">
-                                                        <Gamepad2 className="w-4 h-4" />
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs font-bold text-slate-900">Mind Games</div>
-                                                        <div className="text-[10px] text-purple-800">F1 Racing & Memory tests</div>
-                                                    </div>
-                                                </div>
-                                                <ArrowUpRight className="w-4 h-4 text-purple-700" />
-                                            </button>
                                         </div>
                                     </div>
                                 </div>

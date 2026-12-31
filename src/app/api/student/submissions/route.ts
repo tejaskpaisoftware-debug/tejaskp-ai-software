@@ -6,6 +6,9 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { unlockNextSequentialTask } from '@/lib/sequential-task-service';
 
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
 // Helper: Get Auth User
 async function getAuthUser() {
     const cookieStore = await cookies();
@@ -136,6 +139,21 @@ export async function POST(request: Request) {
         });
         if (!dbUser) {
             return NextResponse.json({ success: false, error: "Session expired. Please logout and login again." }, { status: 401 });
+        }
+
+        // Limit to 1 upload per day (per selected date)
+        const existingSubmission = await prisma.submission.findFirst({
+            where: {
+                userId,
+                weekStartDate: weekDate,
+            },
+            select: { id: true },
+        });
+        if (existingSubmission) {
+            return NextResponse.json(
+                { success: false, error: `You have already uploaded a task for ${weekDate}. Only 1 upload per day is allowed.` },
+                { status: 400 }
+            );
         }
 
         const saveUploadedFile = async (file: File, prefix: string, fallbackExt: string): Promise<string> => {
