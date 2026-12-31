@@ -176,8 +176,8 @@ export default function UserCard({
                     </div>
 
                     <div className="min-w-0">
-                        <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate flex items-center gap-1.5">
-                            <span>{user.name}</span>
+                        <h3 className="font-bold text-slate-900 text-xs sm:text-sm leading-tight truncate flex items-center gap-1.5" title={user.name}>
+                            <span className="truncate">{user.name}</span>
                         </h3>
                         
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
