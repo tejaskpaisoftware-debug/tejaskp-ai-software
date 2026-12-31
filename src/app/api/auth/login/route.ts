@@ -18,15 +18,29 @@ export async function POST(request: Request) {
             ? ["admin", "Admin", "ADMIN"]
             : [identifier];
 
-        const candidates = await prisma.user.findMany({
-            where: {
-                OR: [
-                    { mobile: { in: identifierVariants } },
-                    { email: identifier },
-                    { employeeId: identifier }
-                ]
+        const findUserCandidates = () =>
+            prisma.user.findMany({
+                where: {
+                    OR: [
+                        { mobile: { in: identifierVariants } },
+                        { email: identifier },
+                        { employeeId: identifier }
+                    ]
+                }
+            });
+
+        let candidates;
+        try {
+            candidates = await findUserCandidates();
+        } catch (dbErr: any) {
+            const msg = String(dbErr?.message || "");
+            if (dbErr?.code === "P1001" || msg.includes("Can't reach database server")) {
+                await new Promise((r) => setTimeout(r, 1200));
+                candidates = await findUserCandidates();
+            } else {
+                throw dbErr;
             }
-        });
+        }
 
         const user = candidates.find((u) => u.role === "ADMIN")
             || candidates.find((u) => u.mobile?.toLowerCase() === "admin")
