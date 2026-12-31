@@ -1349,22 +1349,16 @@ export default function UsersPage() {
                 return (
                     <>
                         {endingSoonUsers.length > 0 && activeRole !== "ENDING_SOON" && (
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-xs text-amber-900">
-                                <div className="font-semibold">
+                            <div className="mb-3 inline-flex flex-wrap items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 text-xs text-amber-900">
+                                <span className="font-semibold">
                                     ⏳ <span className="font-bold">{endingSoonUsers.length}</span> intern{endingSoonUsers.length > 1 ? "s" : ""} ending within 10 days
-                                    <span className="text-amber-700 font-normal ml-1.5">
-                                        ({endingSoonUsers.slice(0, 3).map(u => {
-                                            const d = getDaysLeftUntilEndDate(getEffectiveEndDate(u));
-                                            return `${u.name?.split(" ")[0] || "Intern"}: ${d === 0 ? "today" : `${d}d left`}`;
-                                        }).join(", ")}{endingSoonUsers.length > 3 ? ` +${endingSoonUsers.length - 3} more` : ""})
-                                    </span>
-                                </div>
+                                </span>
                                 <button
                                     type="button"
                                     onClick={() => setActiveRole("ENDING_SOON")}
-                                    className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] transition-colors cursor-pointer"
+                                    className="px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] transition-colors cursor-pointer"
                                 >
-                                    View Ending Soon
+                                    View
                                 </button>
                             </div>
                         )}
