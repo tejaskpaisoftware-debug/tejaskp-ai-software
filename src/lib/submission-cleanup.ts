@@ -17,11 +17,11 @@ function toExpiredMarker(rawPath: string | null): string | null {
 }
 
 /**
- * Removes base64 file payloads from submissions older than 7 days (1 week)
+ * Removes base64 file payloads from submissions older than 1 day (24 hours)
  * while keeping the submission record and filename for history & daily limit checks.
  */
 export async function cleanupExpiredSubmissionFiles(): Promise<number> {
-    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
     const expiredRows = await prisma.submission.findMany({
         where: {

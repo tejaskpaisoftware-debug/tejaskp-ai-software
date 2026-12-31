@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { cleanupExpiredSubmissionFiles } from '@/lib/submission-cleanup';
 
 // Helper: Get Auth User
 async function getAuthUser() {
@@ -35,6 +36,12 @@ export async function GET(request: Request) {
     }
 
     try {
+        try {
+            await cleanupExpiredSubmissionFiles();
+        } catch (cleanupErr) {
+            console.warn("Admin submissions cleanup skipped:", cleanupErr);
+        }
+
         // 1. Get all Active Students with ID & Domain
         const students = await prisma.user.findMany({
             where: { role: 'STUDENT', status: 'ACTIVE' },
