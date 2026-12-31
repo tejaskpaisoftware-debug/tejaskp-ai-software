@@ -23,6 +23,12 @@ import {
     Phone,
     CalendarDays
 } from "lucide-react";
+import {
+    formatDisplayDate,
+    getDaysLeftUntilEndDate,
+    getEffectiveEndDate,
+    getEffectiveJoinDate
+} from "@/lib/internship-dates";
 
 export interface UserProp {
     id: string;
@@ -40,6 +46,8 @@ export interface UserProp {
     paidAmount?: number;
     pendingAmount?: number;
     joiningDate?: string;
+    endDate?: string;
+    duration?: string;
     salarySlips?: any[];
     joiningLetters?: any[];
     leaveBalances?: any[];
@@ -141,6 +149,10 @@ export default function UserCard({
     };
 
     const isBlocked = user.status === 'BLOCKED';
+    const effectiveJoinDate = getEffectiveJoinDate(user);
+    const effectiveEndDate = getEffectiveEndDate(user);
+    const daysLeft = user.role === 'STUDENT' ? getDaysLeftUntilEndDate(effectiveEndDate) : null;
+    const isEndingSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 10;
 
     return (
         <motion.div
@@ -170,7 +182,7 @@ export default function UserCard({
                         
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${roleBadges[user.role] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
-                                {user.role.replace('_', ' ')}
+                                {user.role === 'STUDENT' ? 'INTERN' : user.role.replace('_', ' ')}
                             </span>
                             <span className="text-slate-500 text-xs font-mono">{user.mobile}</span>
                         </div>
@@ -183,25 +195,40 @@ export default function UserCard({
                     </div>
                 </div>
 
-                {/* Status Toggle & Expand */}
+                {/* Days Left Badge, Non-Active Status & Expand */}
                 <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            const newStatus = isBlocked ? 'ACTIVE' : 'BLOCKED';
-                            if (confirm(`Are you sure you want to ${newStatus === 'ACTIVE' ? 'ACTIVATE' : 'BLOCK'} this user?`)) {
-                                onStatusUpdate(user.id, newStatus);
-                            }
-                        }}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors ${
-                            !isBlocked
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                        }`}
-                        title="Click to toggle status"
-                    >
-                        {user.status}
-                    </button>
+                    {isEndingSoon && daysLeft !== null && (
+                        <span
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border ${
+                                daysLeft <= 1
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                            title={`Internship ends on ${formatDisplayDate(effectiveEndDate)}`}
+                        >
+                            {daysLeft === 0 ? 'Ends Today' : daysLeft === 1 ? '1 day left' : `${daysLeft} days left`}
+                        </span>
+                    )}
+
+                    {user.status !== 'ACTIVE' && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                const newStatus = isBlocked ? 'ACTIVE' : 'BLOCKED';
+                                if (confirm(`Are you sure you want to ${newStatus === 'ACTIVE' ? 'ACTIVATE' : 'BLOCK'} this user?`)) {
+                                    onStatusUpdate(user.id, newStatus);
+                                }
+                            }}
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors ${
+                                isBlocked
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                            }`}
+                            title="Click to toggle status"
+                        >
+                            {user.status}
+                        </button>
+                    )}
 
                     <button
                         onClick={() => setIsExpanded(!isExpanded)}
@@ -224,22 +251,28 @@ export default function UserCard({
                     >
                         <div className="p-5 space-y-4 bg-slate-50/50">
                             
-                            {/* Joining & Course Grid */}
+                            {/* Joining, End Date & Course Grid */}
                             <div className="grid grid-cols-2 gap-3 text-xs bg-white p-3 rounded-xl border border-slate-200/80">
                                 <div>
-                                    <div className="text-slate-400 text-[11px] font-medium mb-0.5">Joined</div>
+                                    <div className="text-slate-400 text-[11px] font-medium mb-0.5">Join Date</div>
                                     <div className="text-slate-700 font-mono font-semibold">
-                                        {(() => {
-                                            const raw = user.joiningDate || user.createdAt;
-                                            if (!raw) return "-";
-                                            const isoMatch = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-                                            if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-                                            const d = new Date(raw);
-                                            return isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString("en-GB");
-                                        })()}
+                                        {formatDisplayDate(effectiveJoinDate)}
                                     </div>
                                 </div>
                                 <div>
+                                    <div className="text-slate-400 text-[11px] font-medium mb-0.5">End Date</div>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-slate-700 font-mono font-semibold">
+                                            {formatDisplayDate(effectiveEndDate)}
+                                        </span>
+                                        {daysLeft !== null && daysLeft < 0 && (
+                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                                                Ended
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="col-span-2 pt-2 border-t border-slate-100">
                                     <div className="text-slate-400 text-[11px] font-medium mb-0.5">Course / Domain</div>
                                     <div className="text-slate-800 font-medium truncate">{getCourseName()}</div>
                                 </div>

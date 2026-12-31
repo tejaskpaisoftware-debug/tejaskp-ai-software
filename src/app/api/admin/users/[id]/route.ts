@@ -129,6 +129,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         const body = await request.json();
         const {
             name, email, mobile, parentMobile, course, role, status, totalFees, paidAmount,
+            joiningDate, endDate,
             department, designation, employeeId, photoUrl, reportingManager,
             skills, dob, bloodGroup, currentAddress, permanentAddress, emergencyContact,
             bankName, accountNumber, ifscCode, panNumber, aadharCard,
@@ -172,6 +173,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
                     totalFees: totalFees !== undefined ? Number(totalFees) : undefined,
                     paidAmount: paidAmount !== undefined ? Number(paidAmount) : undefined,
                     pendingAmount: pendingAmount, // Auto-calculated
+                    joiningDate: joiningDate !== undefined ? (String(joiningDate || "").trim() || null) : undefined,
+                    endDate: endDate !== undefined ? (String(endDate || "").trim() || null) : undefined,
                     salaryDetails: body.salaryDetails, // Save JSON string
 
                     // Extended Profile Fields

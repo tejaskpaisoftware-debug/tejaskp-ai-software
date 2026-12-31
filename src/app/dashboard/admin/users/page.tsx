@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 // AdminSidebar removed (handled by layout)
 import UserCard from "./UserCard";
 import { User as UserIcon, ShieldCheck, GraduationCap, Briefcase, Building2, Phone, Mail, CreditCard, HeartPulse, X, Check, Camera, RefreshCw, Unlock, KeyRound, Lock, Eye, EyeOff, ChevronDown, Layers } from "lucide-react";
+import { getDaysLeftUntilEndDate, getEffectiveEndDate, toDateInputValue } from "@/lib/internship-dates";
 
 const SalarySlipTemplate = dynamic(() => import('@/components/documents/SalarySlipTemplate'), { ssr: false });
 const AttendanceChartModal = dynamic(() => import('@/components/admin/AttendanceChartModal'), { ssr: false });
@@ -27,6 +28,8 @@ interface User {
     paidAmount?: number;
     pendingAmount?: number;
     joiningDate?: string;
+    endDate?: string;
+    joiningLetters?: any[];
     salarySlips?: any[];
     salaryDetails?: string; // JSON
 
@@ -702,7 +705,7 @@ export default function UsersPage() {
                         >
                             <button onClick={() => setReportModal({ isOpen: false, user: null })} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">✕</button>
                             <h2 className="text-xl font-bold text-slate-900 mb-1 flex items-center gap-2">
-                                <span className="text-emerald-600">📊</span> Send Student Report
+                                <span className="text-emerald-600">📊</span> Send Intern Report
                             </h2>
                             <p className="text-slate-500 text-sm mb-5">Generate and send WhatsApp report for <span className="text-slate-900 font-bold">{reportModal.user.name}</span></p>
 
@@ -723,7 +726,7 @@ export default function UsersPage() {
                                 </div>
                                 <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
                                     <p className="text-xs text-emerald-800 leading-relaxed">
-                                        This will immediately calculate the student's attendance metrics for the selected period and send a formatted message to their registered mobile (and parent's mobile if available) via WhatsApp.
+                                        This will immediately calculate the intern&apos;s attendance metrics for the selected period and send a formatted message to their registered mobile (and parent&apos;s mobile if available) via WhatsApp.
                                     </p>
                                 </div>
                                 <button
@@ -876,6 +879,24 @@ export default function UsersPage() {
                                                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 text-sm outline-none focus:border-amber-500 focus:bg-white transition-all shadow-2xs"
                                                 />
                                             </div>
+                                            <div>
+                                                <label className="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1.5">Join Date</label>
+                                                <input
+                                                    type="date"
+                                                    value={toDateInputValue(editingUser.joiningDate)}
+                                                    onChange={e => setEditingUser({ ...editingUser, joiningDate: e.target.value })}
+                                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 text-sm font-mono outline-none focus:border-amber-500 focus:bg-white transition-all shadow-2xs"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs uppercase tracking-wider text-slate-700 font-bold mb-1.5">End Date</label>
+                                                <input
+                                                    type="date"
+                                                    value={toDateInputValue(editingUser.endDate || editingUser.joiningLetters?.[0]?.endDate)}
+                                                    onChange={e => setEditingUser({ ...editingUser, endDate: e.target.value })}
+                                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 text-sm font-mono outline-none focus:border-amber-500 focus:bg-white transition-all shadow-2xs"
+                                                />
+                                            </div>
                                         </div>
                                     </div>
 
@@ -892,7 +913,7 @@ export default function UsersPage() {
                                                     onChange={e => setEditingUser({ ...editingUser, role: e.target.value })}
                                                     className="w-full bg-white border border-amber-300 rounded-xl px-4 py-2.5 text-slate-900 text-sm font-bold cursor-pointer outline-none focus:border-amber-500 transition-all shadow-2xs"
                                                 >
-                                                    <option value="STUDENT">Student</option>
+                                                    <option value="STUDENT">Intern</option>
                                                     <option value="EMPLOYEE">Employee</option>
                                                     <option value="ADMIN">Admin</option>
                                                     <option value="CLIENT">Client</option>
@@ -920,7 +941,7 @@ export default function UsersPage() {
                                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2 border-b border-amber-200/60">
                                             <div className="flex items-center gap-2 text-xs font-bold text-amber-900 uppercase tracking-wider">
                                                 <KeyRound className="w-4 h-4 text-amber-600" />
-                                                Portal Login Credentials ({editingUser.role === "STUDENT" ? "Student Portal" : `${editingUser.role.replace('_', ' ')} Portal`})
+                                                Portal Login Credentials ({editingUser.role === "STUDENT" ? "Intern Portal" : `${editingUser.role.replace('_', ' ')} Portal`})
                                             </div>
                                             <span className="text-[11px] text-amber-700 font-medium">User will log in at <code className="bg-amber-100/80 px-1.5 py-0.5 rounded font-mono text-amber-900">/login</code></span>
                                         </div>
@@ -978,11 +999,11 @@ export default function UsersPage() {
                                         </div>
                                     </div>
 
-                                    {/* Student Specific Section */}
+                                    {/* Intern Specific Section */}
                                     {editingUser.role === 'STUDENT' && (
                                         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
                                             <div className="text-xs font-bold text-slate-800 uppercase tracking-wider pb-2 border-b border-slate-100 flex items-center gap-1.5">
-                                                <GraduationCap className="w-3.5 h-3.5 text-amber-600" /> Student Academic & Fees
+                                                <GraduationCap className="w-3.5 h-3.5 text-amber-600" /> Intern Academic & Fees
                                             </div>
 
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1300,22 +1321,60 @@ export default function UsersPage() {
                     return text.includes(dom.toLowerCase());
                 };
 
+                const isEndingSoonUser = (u: User) => {
+                    if (u.role !== "STUDENT") return false;
+                    const days = getDaysLeftUntilEndDate(getEffectiveEndDate(u));
+                    return days !== null && days >= 0 && days <= 10;
+                };
+
                 const matchesRole = (u: User) => {
                     if (activeRole === "ALL") return true;
                     if (activeRole === "RECENT") return new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+                    if (activeRole === "ENDING_SOON") return isEndingSoonUser(u);
                     return u.role === activeRole;
                 };
 
                 const domainScopedUsers = filteredUsers.filter((u) => matchesDomain(u, selectedDomain));
-                const displayedUsers = domainScopedUsers.filter(matchesRole);
+                const endingSoonUsers = domainScopedUsers
+                    .filter(isEndingSoonUser)
+                    .sort((a, b) => {
+                        const da = getDaysLeftUntilEndDate(getEffectiveEndDate(a)) ?? 999;
+                        const db = getDaysLeftUntilEndDate(getEffectiveEndDate(b)) ?? 999;
+                        return da - db;
+                    });
+                const displayedUsers = activeRole === "ENDING_SOON"
+                    ? endingSoonUsers
+                    : domainScopedUsers.filter(matchesRole);
 
                 return (
                     <>
+                        {endingSoonUsers.length > 0 && activeRole !== "ENDING_SOON" && (
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-xs text-amber-900">
+                                <div className="font-semibold">
+                                    ⏳ <span className="font-bold">{endingSoonUsers.length}</span> intern{endingSoonUsers.length > 1 ? "s" : ""} ending within 10 days
+                                    <span className="text-amber-700 font-normal ml-1.5">
+                                        ({endingSoonUsers.slice(0, 3).map(u => {
+                                            const d = getDaysLeftUntilEndDate(getEffectiveEndDate(u));
+                                            return `${u.name?.split(" ")[0] || "Intern"}: ${d === 0 ? "today" : `${d}d left`}`;
+                                        }).join(", ")}{endingSoonUsers.length > 3 ? ` +${endingSoonUsers.length - 3} more` : ""})
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveRole("ENDING_SOON")}
+                                    className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] transition-colors cursor-pointer"
+                                >
+                                    View Ending Soon
+                                </button>
+                            </div>
+                        )}
+
                         <div className="flex flex-wrap items-center gap-2 pb-2">
-                            {["ALL", "RECENT", "STUDENT", "TEAM_LEAD", "ADMIN"].map((role) => {
+                            {["ALL", "RECENT", "STUDENT", "ENDING_SOON", "TEAM_LEAD", "ADMIN"].map((role) => {
                                 const count = role === "ALL" ? domainScopedUsers.length :
                                     role === "RECENT" ? domainScopedUsers.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length :
-                                        domainScopedUsers.filter(u => u.role === role).length;
+                                        role === "ENDING_SOON" ? endingSoonUsers.length :
+                                            domainScopedUsers.filter(u => u.role === role).length;
 
                                 const isActive = activeRole === role;
 
@@ -1326,14 +1385,17 @@ export default function UsersPage() {
                                         className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                                             isActive
                                                 ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs shadow-amber-500/20"
-                                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                                : role === "ENDING_SOON" && count > 0
+                                                    ? "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
+                                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
                                         }`}
                                     >
                                         <span>
                                             {role === "ALL" ? "All Users" :
                                                 role === "RECENT" ? "Recently Added" :
-                                                    role === "STUDENT" ? "Students" :
-                                                        role === "TEAM_LEAD" ? "Team Leads" : "Admins"}
+                                                    role === "STUDENT" ? "Interns" :
+                                                        role === "ENDING_SOON" ? "Ending Soon (≤10d)" :
+                                                            role === "TEAM_LEAD" ? "Team Leads" : "Admins"}
                                         </span>
                                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                                             isActive ? "bg-slate-950/20 text-slate-950" : "bg-slate-100 text-slate-500"
@@ -1429,7 +1491,7 @@ export default function UsersPage() {
                                         {displayedUsers.length === 0 ? (
                                             <div className="text-center py-20 text-muted-foreground border border-dashed border-theme rounded-xl">
                                                 <p className="text-xl">
-                                                    No {activeRole === "ALL" ? "users" : activeRole === "RECENT" ? "recent users" : activeRole.toLowerCase() + "s"}
+                                                    No {activeRole === "ALL" ? "users" : activeRole === "RECENT" ? "recent users" : activeRole === "STUDENT" ? "interns" : activeRole === "ENDING_SOON" ? "interns ending within 10 days" : activeRole.toLowerCase() + "s"}
                                                     {selectedDomain !== "ALL" ? ` in ${selectedDomain}` : ""} found.
                                                 </p>
                                                 <p className="text-sm mt-2">
