@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { unlockNextSequentialTask } from '@/lib/sequential-task-service';
+import { cleanupExpiredSubmissionFiles } from '@/lib/submission-cleanup';
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -51,6 +52,11 @@ export async function GET(request: Request) {
 
     try {
         const userId = user.userId as string;
+        try {
+            await cleanupExpiredSubmissionFiles();
+        } catch (cleanupErr) {
+            console.warn("Expired submission cleanup skipped:", cleanupErr);
+        }
         const submissions = await prisma.submission.findMany({
             where: { userId: userId },
             orderBy: { weekStartDate: 'desc' }
@@ -180,6 +186,12 @@ export async function POST(request: Request) {
 
         const relPdfPath = pdfFile ? await saveUploadedFile(pdfFile, "doc", ".pdf") : null;
         const relExcelPath = excelFile ? await saveUploadedFile(excelFile, "data", ".xlsx") : null;
+
+        try {
+            await cleanupExpiredSubmissionFiles();
+        } catch (cleanupErr) {
+            console.warn("Expired submission cleanup skipped:", cleanupErr);
+        }
 
         const submission = await prisma.submission.create({
             data: {

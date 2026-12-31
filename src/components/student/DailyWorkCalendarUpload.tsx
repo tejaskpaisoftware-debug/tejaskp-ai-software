@@ -21,6 +21,9 @@ function toIsoDate(d: Date): string {
 
 function extractFileName(filePath?: string | null): string {
     if (!filePath) return "Submitted File";
+    if (filePath.startsWith("expired:")) {
+        return filePath.slice("expired:".length) || "Submitted File";
+    }
     if (filePath.startsWith("data:")) {
         const m = filePath.match(/;name=([^;]+);/);
         if (m) {
