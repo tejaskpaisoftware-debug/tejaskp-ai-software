@@ -14,9 +14,15 @@ export async function POST(request: Request) {
         const { mobile, password, role } = body;
         const identifier = String(mobile || "").trim();
 
+        const digitsOnly = identifier.replace(/\D/g, "");
+        const last10 = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : "";
+
         const identifierVariants = identifier.toLowerCase() === "admin"
             ? ["admin", "Admin", "ADMIN"]
-            : [identifier];
+            : Array.from(new Set([
+                identifier,
+                ...(last10 ? [last10, `+91${last10}`, `+91 ${last10}`, `+91  ${last10}`, `91${last10}`] : [])
+            ]));
 
         const findUserCandidates = () =>
             prisma.user.findMany({
