@@ -178,6 +178,43 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
                 ],
             }),
         },
+        {
+            level: 5,
+            levelLabel: "Level 5: Real-World KPIs",
+            title: "Level 5: Cohort Retention, Churn & Automated Python EDA Report",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Build a Python (pandas + matplotlib/seaborn) automated EDA & customer cohort retention analysis script to complement your SQL & Power BI work.",
+                steps: [
+                    "Load your cleaned sales dataset into pandas and compute monthly cohort retention & repeat-purchase rate.",
+                    "Generate 4 executive charts (monthly revenue growth, cohort heatmap, top 10 customer Pareto, and category margin).",
+                    "Export a clean summary PDF/PPT with your Python script outputs and key findings.",
+                ],
+                deliverables: [
+                    "Python cohort_eda.py / Jupyter notebook",
+                    "Automated EDA & Cohort Insights PDF/PPT",
+                ],
+            }),
+        },
+        {
+            level: 6,
+            levelLabel: "Level 6: Capstone",
+            title: "Level 6: End-to-End Business Case Study & Executive Presentation",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Synthesize Excel cleaning, SQL business queries, Power BI dashboarding, and Python EDA into a complete executive business case study.",
+                steps: [
+                    "Document the problem statement, data pipeline, KPIs, and top 5 revenue/cost optimization recommendations.",
+                    "Include screenshots from SQL, Power BI, and Python charts in a structured slide deck.",
+                    "Upload the final case study PDF/PPT for review.",
+                ],
+                deliverables: [
+                    "Complete Data Analysis Capstone Presentation (PDF or PPT)",
+                ],
+            }),
+        },
     ],
 
     WEB_DEVELOPMENT: [
@@ -274,6 +311,44 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
                 deliverables: [
                     "Public GitHub repository link + clean README.md",
                     "Live working deployment URL inside submitted PDF or PPT",
+                ],
+            }),
+        },
+        {
+            level: 5,
+            levelLabel: "Level 5: Production Polish",
+            title: "Level 5: Role-Based Access, Error Monitoring & Performance Optimization",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Upgrade your live web application with production-grade API validation, role-based access control, loading skeletons, and Lighthouse performance improvements.",
+                steps: [
+                    "Add server-side input validation and structured error responses across all API routes.",
+                    "Implement responsive mobile navigation, skeleton loaders, and toast notifications.",
+                    "Run a Lighthouse audit on your deployed app and fix any accessibility or performance bottlenecks.",
+                    "Upload a PDF/PPT with before/after Lighthouse scores and updated feature screenshots.",
+                ],
+                deliverables: [
+                    "Updated GitHub commits + live URL",
+                    "Performance & Feature Upgrade Report (PDF or PPT)",
+                ],
+            }),
+        },
+        {
+            level: 6,
+            levelLabel: "Level 6: Capstone",
+            title: "Level 6: Automated Testing, API Docs & Real-World Feature Module",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Add a new real-world module (analytics dashboard or exportable CSV/PDF reports) plus API documentation and test cases.",
+                steps: [
+                    "Build a dedicated analytics/reporting view in your web app with filterable data.",
+                    "Document all REST endpoints (method, payload, response) in a clean API_DOCS.md or Postman collection.",
+                    "Upload your final walkthrough PDF/PPT with screenshots and live demo link.",
+                ],
+                deliverables: [
+                    "API Documentation + Analytics Feature Walkthrough (PDF or PPT)",
                 ],
             }),
         },
@@ -401,6 +476,42 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
                 deliverables: [
                     "Before-and-After Security Audit Report (PDF or PPT)",
                     "Live URL + Setup & CI/CD Documentation",
+                ],
+            }),
+        },
+        {
+            level: 5,
+            levelLabel: "Level 5: Monitoring & SIEM",
+            title: "Level 5: Log Monitoring, Fail2Ban Intrusion Prevention & Cloud Backup Drill",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Configure automated brute-force protection, centralized log inspection, and verified cloud backup/restore procedures.",
+                steps: [
+                    "Review SSH/auth logs and configure Fail2Ban rules for repeated failed login attempts.",
+                    "Set up automated daily backup snapshots or S3/object-storage sync with retention rules.",
+                    "Document your alert thresholds and backup restore test in a PDF/PPT and upload it here.",
+                ],
+                deliverables: [
+                    "Intrusion Prevention & Backup Verification Report (PDF or PPT)",
+                ],
+            }),
+        },
+        {
+            level: 6,
+            levelLabel: "Level 6: Capstone",
+            title: "Level 6: Incident Response Playbook & Cloud Architecture Audit",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Create an actionable Incident Response Playbook and final Cloud/Security Architecture review for production readiness.",
+                steps: [
+                    "Draw the complete network, IAM, firewall, and CI/CD architecture diagram.",
+                    "Write step-by-step incident response checklists for unauthorized access, DDoS/traffic spikes, and key rotation.",
+                    "Compile everything into a clean PDF/PPT and upload for final review.",
+                ],
+                deliverables: [
+                    "Cloud & Security Incident Response Playbook (PDF or PPT)",
                 ],
             }),
         },
@@ -555,6 +666,42 @@ export const SEQUENTIAL_TRACKS: Record<DomainKey, TrackLevel[]> = {
                 deliverables: [
                     "Reproducible Jupyter notebook + predict_batch.py + requirements.txt",
                     "Final Accuracy/Error Comparison & Demo Report (PDF or PPT)",
+                ],
+            }),
+        },
+        {
+            level: 5,
+            levelLabel: "Level 5: Live ML App",
+            title: "Level 5: Deploy Interactive Streamlit / FastAPI Prediction App",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Wrap your trained ML model into a live interactive Streamlit web app or FastAPI endpoint so users can upload data and get real-time predictions.",
+                steps: [
+                    "Build app.py with clean input forms, CSV batch upload, and prediction confidence/visuals.",
+                    "Test edge cases (missing values, invalid types) gracefully with clear UI messages.",
+                    "Deploy on Streamlit Community Cloud / Render or run locally with full screenshots and upload your PDF/PPT.",
+                ],
+                deliverables: [
+                    "app.py + live/local demo screenshots in PDF/PPT",
+                ],
+            }),
+        },
+        {
+            level: 6,
+            levelLabel: "Level 6: Capstone",
+            title: "Level 6: Feature Importance, Explainability (SHAP) & Final Case Study",
+            priority: "HIGH",
+            description: buildLevelDescription({
+                objective:
+                    "Explain model predictions using feature importance / SHAP plots and deliver a complete AI/ML project case study.",
+                steps: [
+                    "Generate top-10 feature importance & error residual plots for your best model.",
+                    "Summarize business impact, limitations, and next improvements in a clean presentation.",
+                    "Upload the final AI/ML Capstone PDF/PPT.",
+                ],
+                deliverables: [
+                    "Model Explainability & AI/ML Capstone Report (PDF or PPT)",
                 ],
             }),
         },
@@ -727,7 +874,7 @@ export async function unlockNextSequentialTask(user: InternUserLite, completedTa
         : 0;
     const nextLevelNum = isTrackTask ? (completedLevel > 0 ? completedLevel + 1 : 0) : 1;
 
-    if (nextLevelNum <= 1 || nextLevelNum > track.length) {
+    if (nextLevelNum < 1 || nextLevelNum > track.length) {
         if (completedLevel >= track.length) {
             try {
                 await prisma.notification.create({
