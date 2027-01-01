@@ -30,6 +30,7 @@ export default function JoiningLetterPage() {
     };
 
     const [formData, setFormData] = useState(initialFormState);
+    const [isCustomStipend, setIsCustomStipend] = useState(false);
     const [selectedTheme, setSelectedTheme] = useState<JoiningLetterTheme>("official");
     const [isGenerating, setIsGenerating] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -450,9 +451,50 @@ export default function JoiningLetterPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-1">Stipend</label>
-                            <input type="text" className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors"
-                                value={formData.stipend} onChange={e => setFormData({ ...formData, stipend: e.target.value })} />
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500">Stipend</label>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCustomStipend((prev) => !prev)}
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer"
+                                >
+                                    {isCustomStipend ? "Presets" : "Customize"}
+                                </button>
+                            </div>
+                            {isCustomStipend || ![
+                                "Unpaid / Educational",
+                                "Paid Internship",
+                                "₹5,000 / month",
+                                "₹10,000 / month",
+                                "Performance Based"
+                            ].includes(formData.stipend) ? (
+                                <input
+                                    type="text"
+                                    className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors"
+                                    value={formData.stipend}
+                                    onChange={e => setFormData({ ...formData, stipend: e.target.value })}
+                                    placeholder="e.g. ₹8,000 / month or Unpaid"
+                                />
+                            ) : (
+                                <select
+                                    className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:border-amber-500 focus:bg-white outline-hidden transition-colors cursor-pointer"
+                                    value={formData.stipend}
+                                    onChange={e => {
+                                        if (e.target.value === "__CUSTOM__") {
+                                            setIsCustomStipend(true);
+                                        } else {
+                                            setFormData({ ...formData, stipend: e.target.value });
+                                        }
+                                    }}
+                                >
+                                    <option value="Unpaid / Educational">Unpaid / Educational</option>
+                                    <option value="Paid Internship">Paid Internship</option>
+                                    <option value="₹5,000 / month">₹5,000 / month</option>
+                                    <option value="₹10,000 / month">₹10,000 / month</option>
+                                    <option value="Performance Based">Performance Based</option>
+                                    <option value="__CUSTOM__">Custom...</option>
+                                </select>
+                            )}
                         </div>
                         <div>
                             <label className="block text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-1">Location</label>
